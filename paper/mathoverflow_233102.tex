@@ -1,0 +1,1163 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[expansion=false]{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\emergencystretch=1.5em
+\allowdisplaybreaks
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\lu}{\_\allowbreak}
+\newcommand{\leandecl}[2]{\texttt{#1} (\texttt{\#L#2})}
+
+\title[Kolmogorov Widths of Cartesian Squares]{Kolmogorov Widths of Cartesian
+  Squares Are Not Comparably Bounded Below}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 41A46, 46B06, 47B06; Secondary 46B07, 46B20, 60B15,
+  60B20}
+\keywords{Kolmogorov widths, $s$-numbers, Cartesian products of operators,
+  complex structures on real Banach spaces, complexification of operators,
+  concentration of Haar measure on the special orthogonal group, Maurey
+  empirical method}
+
+\begin{document}
+
+\begin{abstract}
+For a bounded linear operator $T : X \to Y$ between Banach spaces over $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$, let $\delta_n(T)$ denote its $n$-th Kolmogorov width, and let $T \times T : X \times X \to Y \times Y$ act coordinatewise on the Cartesian products equipped with the $\ell^\infty$ product norm $\|(x_1, x_2)\| = \max(\|x_1\|, \|x_2\|)$. Answering in the negative a question posed by Jochen Wengenroth in 2016, we prove that there is no universal constant $c > 0$ satisfying $\delta_{2n}(T \times T) \ge c\,\delta_n(T)$ for all Banach spaces $X, Y$, all bounded linear operators $T : X \to Y$, and all $n \ge 0$. More precisely, there exists an explicit constant $c_0 > 0$ such that for every integer $n \ge 1$ one can find a skew-symmetric orthogonal matrix $A \in M_{2n}(\mathbb{R})$ with $A^2 = -I_{2n}$ whose induced real-linear operator $T$ on $\ell^1_{2n}(\mathbb{R})$ satisfies $\|T\| \le \sqrt{2n}$, $\delta_{2n}(T \times T) \le 1$, and $\delta_n(T) \ge c_0 \sqrt{n / \log(n + 1)}$, while its complexification $T_{\mathbb{C}}$ on $\ell^1_{2n}(\mathbb{C})$ simultaneously satisfies $\delta_n(T_{\mathbb{C}}) \le 1$. Up to the logarithmic factor $\sqrt{\log(n + 1)}$, the divergence rate $\sqrt{n}$ is best possible for such operators. Passing to a rapidly weighted $\ell^1$-direct sum of oversampled finite-dimensional blocks, we also construct a single compact linear operator $T$ on the real Banach space $\ell^1(\mathbb{N}, \mathbb{R})$ with $\inf_{n \ge 1} \delta_{2n}(T \times T) / \delta_n(T) = 0$. The proof combines an algebraic graph-subspace collapse for operators satisfying $T^2 = -I$, a right-preconditioned second-moment and Ky Fan singular-value estimate for Haar-random orthogonal complex structures $V \Omega V^{\mathsf{T}}$ with $V \in \mathrm{SO}(2n)$, a self-contained sub-Gaussian concentration inequality on $\mathrm{SO}(m)$ ($m \ge 4$) derived via a reversible random planar-rotation Markov kernel and truncated Poisson sums, and Maurey's empirical Frobenius covering bound. All results and intermediate estimates have been formally verified in Lean 4 from the Mathlib library without external concentration axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{Problem statement and main results}\label{subsec:results}
+
+Let $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$, and let $X, Y$ be Banach spaces over $\mathbb{K}$ with closed unit balls $B_X = \{x \in X : \|x\| \le 1\}$ and $B_Y = \{y \in Y : \|y\| \le 1\}$. Following Kolmogorov \cite{Kolmogoroff36} (see also Pietsch \cite{Pietsch74,Pietsch87}, Pinkus \cite{Pinkus85}, and Carl and Stephani \cite{CarlStephani90}), the \emph{$n$-th Kolmogorov width} (or $(n+1)$-st Kolmogorov number) of a bounded $\mathbb{K}$-linear operator $T : X \to Y$ is defined for every integer $n \ge 0$ by
+\[
+\delta_n(T) = \inf\bigl\{\delta > 0 : \exists\,\text{subspace } L \subseteq Y \text{ with } \dim_{\mathbb{K}} L \le n \text{ and } T(B_X) \subseteq \delta B_Y + L\bigr\},
+\]
+where $\delta B_Y + L = \{\delta y + z : y \in B_Y,\ z \in L\}$ denotes the Minkowski sum.
+
+Endow the Cartesian products $X \times X$ and $Y \times Y$ with the $\ell^\infty$ (maximum) product norm
+\[
+\|(x_1, x_2)\| = \max(\|x_1\|, \|x_2\|),
+\]
+and consider the diagonal product operator
+\[
+T \times T : X \times X \to Y \times Y, \qquad (T \times T)(x_1, x_2) = (T x_1, T x_2).
+\]
+
+If $T(B_X) \subseteq \delta B_Y + L$ with $\dim_{\mathbb{K}} L \le n$, then $L \times L \subseteq Y \times Y$ has dimension at most $2n$ and satisfies $(T \times T)(B_{X \times X}) \subseteq \delta B_{Y \times Y} + (L \times L)$, yielding the immediate upper bound
+\[
+\delta_{2n}(T \times T) \le \delta_n(T) \qquad (n \ge 0).
+\]
+
+Motivated by the behavior of Kolmogorov diameters under Cartesian products in the theory of diametral dimensions of Fr\'echet spaces (compare Demeulenaere, Frerick, and Wengenroth \cite{DFW16}), Wengenroth \cite{Wengenroth16} asked in March 2016 whether this trivial inequality can be reversed up to an absolute multiplicative constant: does there exist a universal constant $c > 0$ such that
+\[
+\delta_{2n}(T \times T) \ge c\,\delta_n(T)
+\]
+for all Banach spaces $X, Y$, all bounded linear operators $T : X \to Y$, and all integers $n \ge 0$?
+
+For operators between Hilbert spaces the answer is affirmative with constant $c = 1$: in that setting $\delta_n(T)$ coincides with the $(n+1)$-st singular value $s_{n+1}(T)$ (with $s_k(T) = 0$ beyond the rank), the singular values of $T \oplus_2 T$ repeat those of $T$ with multiplicity two so that $s_{2n+1}(T \oplus_2 T) = s_{n+1}(T)$, and changing from the $\ell^2$ to the $\ell^\infty$ norm on the two-fold products $X \times X$ and $Y \times Y$ preserves equality because $B_{X \oplus_2 X} \subseteq B_{X \oplus_\infty X}$ and $B_{Y \oplus_2 Y} \subseteq B_{Y \oplus_\infty Y}$; more generally, passing between any two symmetric norms on a two-fold product changes widths by at most a factor of $2$. Likewise, for $n = 0$ one always has $\delta_0(T \times T) = \|T \times T\| = \|T\| = \delta_0(T)$. By contrast, in general Banach spaces the subspace $W \subseteq Y \times Y$ of dimension at most $2n$ witnessing $\delta_{2n}(T \times T)$ need not split as a direct sum $L_1 \times L_2$, allowing genuinely coupled approximation across the two coordinates.
+
+Our main result resolves Wengenroth's question in the negative.
+
+\begin{theorem}\label{thm:main}
+There does not exist a constant $c > 0$ such that
+\[
+c\,\delta_n(T) \le \delta_{2n}(T \times T)
+\]
+for all scalar fields $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$, all $\mathbb{K}$-Banach spaces $X$ and $Y$, all bounded $\mathbb{K}$-linear operators $T : X \to Y$, and all integers $n \ge 0$.
+\end{theorem}
+
+In our Lean~4 formalization, Theorem~\ref{thm:main} is the exported declaration \leandecl{Mathoverflow233102.\allowbreak{}mathoverflow\lu{}233102}{7277}.
+
+Theorem~\ref{thm:main} is an immediate consequence of two sharper quantitative and infinite-dimensional theorems on real $\ell^1$-spaces, together with a parallel theorem on complexifications of real operators. Write $\ell^1_m(\mathbb{K})$ for $\mathbb{K}^m$ with norm $\|x\|_1 = \sum_{i=1}^m |x_i|$, and for $A \in M_m(\mathbb{R})$ write $T_{A,\mathbb{K}} : \ell^1_m(\mathbb{K}) \to \ell^1_m(\mathbb{K})$ for multiplication by $A$ (\leandecl{Mathoverflow233102.\allowbreak{}l1MatrixOp}{65}).
+
+\begin{theorem}\label{thm:fin-gap}
+There exists an absolute constant $c_0 > 0$---concretely, one may take
+\[
+c_0 = \min\Bigl(\frac{1}{32768},\, \frac{1}{2}\sqrt{\frac{\log 2}{32{,}000{,}000}}\Bigr) > 0
+\]
+--- such that for every integer $n \ge 1$ there exists a bounded real-linear operator $T : \ell^1_{2n}(\mathbb{R}) \to \ell^1_{2n}(\mathbb{R})$ satisfying
+\[
+T^2 = -I, \qquad \|T\| \le \sqrt{2n}, \qquad \delta_{2n}(T \times T) \le 1, \qquad \delta_n(T) \ge c_0 \sqrt{\frac{n}{\log(n + 1)}}.
+\]
+For all $n \ge 32{,}000{,}000$, the stronger oversampled lower bound
+\[
+\delta_{n + \lfloor n/10 \rfloor}(T) \ge \frac{1}{16384}\sqrt{\frac{n}{\log(4n + 1)}}
+\]
+holds simultaneously with $T = T_{A,\mathbb{R}}$ for a skew-symmetric orthogonal matrix $A \in M_{2n}(\mathbb{R})$.
+\end{theorem}
+
+In Lean~4, this statement is formalized as \leandecl{Mathoverflow233102.\allowbreak{}exists\lu{}l1\lu{}kolmogorovWidth\lu{}product\lu{}gap}{6909}.
+
+Because $\delta_n(T) \le \delta_0(T) = \|T\| \le \sqrt{2n}$, the ratio $\delta_n(T) / \delta_{2n}(T \times T) \ge c_0 \sqrt{n / \log(n + 1)}$ achieved in Theorem~\ref{thm:fin-gap} matches the maximal growth rate $\sqrt{2n}$ for operators of the form $T_{A,\mathbb{R}}$ with $A$ orthogonal up to the single factor $\sqrt{\log(n + 1)}$.
+
+The very same matrices exhibit a near-maximal drop in the $n$-th Kolmogorov width under complexification from $\ell^1_{2n}(\mathbb{R})$ to $\ell^1_{2n}(\mathbb{C})$.
+
+\begin{theorem}\label{thm:complexif}
+With the same absolute constant $c_0 > 0$ as in Theorem~\ref{thm:fin-gap}, for every integer $n \ge 1$ there exists a real matrix $A \in M_{2n}(\mathbb{R})$ with $A^2 = -I_{2n}$ such that
+\[
+\delta_n(T_{A,\mathbb{C}}) \le 1 \quad \text{on } \ell^1_{2n}(\mathbb{C}), \qquad \delta_n(T_{A,\mathbb{R}}) \ge c_0 \sqrt{\frac{n}{\log(n + 1)}} \quad \text{on } \ell^1_{2n}(\mathbb{R}).
+\]
+\end{theorem}
+
+In Lean~4, this statement is formalized as \leandecl{Mathoverflow233102.\allowbreak{}exists\lu{}l1\lu{}complexification\lu{}kolmogorovWidth\lu{}gap}{6928}.
+
+Finally, the failure of $\delta_{2n}(T \times T) \ge c\,\delta_n(T)$ is not merely a uniform finite-dimensional phenomenon across a sequence of operators: it already occurs along a subsequence of indices $n$ for a single compact endomorphism of the classical separable real Banach space $\ell^1(\mathbb{N}, \mathbb{R})$.
+
+\begin{theorem}\label{thm:compact}
+There exists a compact real-linear operator $T : \ell^1(\mathbb{N}, \mathbb{R}) \to \ell^1(\mathbb{N}, \mathbb{R})$ such that for every $c > 0$ there exists $n \in \mathbb{N}$ with
+\[
+\delta_{2n}(T \times T) < c\,\delta_n(T).
+\]
+In particular, $\delta_n(T) > 0$ along an infinite sequence of indices $N_k \to \infty$ satisfying $\delta_{2 N_k}(T \times T) / \delta_{N_k}(T) \le \bigl(2(k + 1)\bigr)^{-1} \to 0$.
+\end{theorem}
+
+\subsection{Context and proof architecture}\label{subsec:arch}
+
+The starting observation belongs to the circle of ideas developed by Szarek \cite{Szarek86a,Szarek86b} on real Banach spaces without well-bounded complex structures (building on Gluskin's random Banach spaces and random matrix widths \cite{Gluskin81,Gluskin84}) and by Wenzel \cite{Wenzel95} on the distinction between real and complex operator ideals. If $T : X \to X$ is a bounded linear operator on a real Banach space satisfying $T^2 = -I_X$, then $T$ defines a complex structure on $X$, whereas on the Cartesian square $X \times X$ the operator $T \times T$ couples naturally with the canonical coordinate rotation $J_{\mathrm{rot}}(x_1, x_2) = (-x_2, x_1)$. Explicitly, the graph subspace
+\[
+W = \{(v, T v) : v \in X\} \subseteq X \times X
+\]
+has $\dim_{\mathbb{R}} W = \dim_{\mathbb{R}} X$ and allows one to decompose every $(T x_1, T x_2)$ as
+\[
+(T x_1, T x_2) = (-x_2, x_1) + \bigl(v, T v\bigr), \qquad v = T x_1 + x_2,
+\]
+since $x_1 + T(T x_1 + x_2) = x_1 - x_1 + T x_2 = T x_2$. Under the maximum norm on $X \times X$, $\|(-x_2, x_1)\| = \|(x_1, x_2)\| \le 1$ whenever $(x_1, x_2) \in B_{X \times X}$, regardless of how large $\|T\|$ is. Thus $\delta_{2n}(T \times T) \le 1$ whenever $\dim_{\mathbb{R}} X = 2n$ and $T^2 = -I_X$, completely independently of $\|T\|$. Analogously, on the complexification $X_{\mathbb{C}}$, the identity $T_{\mathbb{C}} x = (-i) x + (T_{\mathbb{C}} x + i x)$ expresses $T_{\mathbb{C}} x$ as a unit-norm perturbation of a vector in the $(+i)$-eigenspace $\ker(T_{\mathbb{C}} - i I)$, which for real $A \in M_{2n}(\mathbb{R})$ with $A^2 = -I_{2n}$ has complex dimension $n$ by conjugation symmetry; hence $\delta_n(T_{A,\mathbb{C}}) \le 1$.
+
+To force $\delta_n(T_{A,\mathbb{R}})$---and, for the infinite-dimensional block assembly in Theorem~\ref{thm:compact}, even the oversampled width $\delta_{n + \lfloor n/10 \rfloor}(T_{A,\mathbb{R}})$---to grow like $\sqrt{n / \log(n + 1)}$, take $X = \ell^1_{2n}(\mathbb{R})$ and let
+\[
+U(V) = V \Omega V^{\mathsf{T}}, \qquad V \in \mathrm{SO}(2n),
+\]
+where $V$ is drawn from the normalized Haar measure $\mu$ on $\mathrm{SO}(2n)$ and $\Omega \in M_{2n}(\mathbb{R})$ is the standard block-diagonal symplectic matrix satisfying $\Omega^{\mathsf{T}} = -\Omega$ and $\Omega^2 = -I_{2n}$. Since the unit ball of $\ell^1_{2n}(\mathbb{R})$ is the convex hull of the signed standard basis vectors, an inclusion $U(V)(B_{\ell^1_{2n}}) \subseteq \delta B_{\ell^1_{2n}} + L$ with $\dim_{\mathbb{R}} L \le p = n + \lfloor n/10 \rfloor$ yields a matrix decomposition
+\[
+U(V) + J = R, \qquad \max_{1 \le j \le 2n} \|J_{\bullet, j}\|_1 \le \delta, \qquad \mathrm{rank}(R) \le p.
+\]
+
+Hence every column of $J$ lies in $\delta B_{\ell^1_{2n}}$, while $U(V) + J$ is annihilated on the left by some orthogonal projection $P$ of rank $q = 2n - p = n - \lfloor n/10 \rfloor$.
+
+Two analytic obstacles arise when $\delta \asymp \sqrt{n / \log n} \gg 1$ and need to be handled cleanly for formalization:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item \textbf{Uniform spectral preconditioning for arbitrarily large deterministic shifts $J_0$.} By Maurey's empirical method (as presented by Carl \cite{Carl85}, Pisier \cite{Pisier89}, and Carl and Stephani \cite{CarlStephani90}), the set of matrices $J \in M_{2n}(\mathbb{R})$ with columns in $\delta B_{\ell^1_{2n}}$ admits a Frobenius net $\mathcal{N}$ of cardinality at most $(4n + 1)^{2nk}$ and approximation error $\sqrt{2n\,\delta^2 / k}$. Choosing $k \asymp \delta^2 \asymp n / \log n$ gives $\log |\mathcal{N}| \asymp n^2$ and reduces $\|J - J_0\|_F$ to $c_1 \sqrt{n}$, while a net element $J_0 \in \mathcal{N}$ itself can still have Frobenius norm as large as $\delta \sqrt{2n} \asymp n / \sqrt{\log n}$ and operator norm much larger than $1$. An unweighted lower bound on $\inf_{\mathrm{rank}\,P = q} \|P(U(V) + J_0)\|_F$ cannot be proved via second moments alone, because large singular values of $J_0$ inflate $\mathrm{tr}\bigl(((U + J_0)^{\mathsf{T}}(U + J_0))^2\bigr)$ and destroy the Lipschitz constant of the quadratic functional. Instead, for each fixed $J_0 \in M_{2n}(\mathbb{R})$ we introduce the symmetric positive-definite right-preconditioner
+\[
+W = (I_{2n} + J_0^{\mathsf{T}} J_0)^{-1/2}
+\]
+and study the first-order weighted singular-value functional
+\[
+f_{J_0}(V) = \inf\bigl\{\|P(U(V) + J_0) W\|_F : P^{\mathsf{T}} = P = P^2,\ \mathrm{tr}\,P = q\bigr\}.
+\]
+Because $\|W\|_{\mathrm{op}} \le 1$, we have $f_{J_0}(V) \le \|P(U(V) + J_0)\|_F = \|P(J_0 - J)\|_F \le \|J - J_0\|_F$ whenever $P(U(V) + J) = 0$, and $f_{J_0}$ is automatically $2$-Lipschitz in $V$ with respect to the Frobenius norm. Simultaneously, both $W$ and $J_0 W$ are Euclidean contractions, so $0 \le f_{J_0}(V) \le 2\sqrt{n}$ pointwise, while the Gram matrix
+\[
+A(V) = W(U(V) + J_0)^{\mathsf{T}}(U(V) + J_0) W = I_{2n} + S(V) + S(V)^{\mathsf{T}}, \qquad S(V) = W J_0^{\mathsf{T}} U(V) W,
+\]
+is perfectly normalized regardless of the size or spectrum of $J_0$: exact first and second moments of $U(V)$ on $\mathrm{SO}(2n)$ ($n \ge 3$) give $\mathbb{E}[\mathrm{tr}\,A(V)] = 2n$ and $\mathbb{E}[\mathrm{tr}(A(V)^2)] \le 3n + 2$, with no dependence whatsoever on $\delta$ or $\|J_0\|$. Combined with Ky Fan's variational inequality \cite{Fan49} and Cauchy--Schwarz, this forces $\mathbb{E}[f_{J_0}^2] \ge n/8$ and therefore $\mathbb{E}[f_{J_0}] \ge \sqrt{n}/16$ for all $n \ge 20$ and every $J_0 \in M_{2n}(\mathbb{R})$.
+  \item \textbf{Riemannian-free sub-Gaussian concentration on $\mathrm{SO}(m)$.} Applying the union bound over $|\mathcal{N}| \le (4n + 1)^{2nk}$ requires the sharp dimension-$m$ sub-Gaussian tail decay $\exp(-c m t^2 / L^2)$ for Frobenius $L$-Lipschitz functions on $\mathrm{SO}(m)$ at $m = 2n$ and $t = \sqrt{n}/32$, first obtained geometrically by Gromov and Milman \cite{GromovMilman83} via L\'evy's isoperimetric inequality and positive Ricci curvature $\mathrm{Ric}(\mathrm{SO}(m)) = \frac{m-2}{4} g$ (see also Meckes \cite[Theorems 5.16 and 5.17]{Meckes19}). Rather than developing Riemannian geometry, geodesic convexity, or curvature-dimension calculus on $\mathrm{SO}(m)$, we give in Section~\ref{sec:conc} a purely elementary and self-contained proof inspired by Chatterjee's exchangeable-pairs method for Stein's method and Haar concentration \cite{Chatterjee07a,Chatterjee07b}, using only Mathlib's abstract Haar measure on compact topological groups. Specifically, for $m \ge 4$ and $\theta \in (0, \pi)$, we consider the reversible Markov operator
+\[
+(P_\theta g)(V) = \int_{\mathrm{SO}(m)} g\bigl(A R_{01}(\theta) A^{-1} V\bigr)\,d\mu(A),
+\]
+where $R_{01}(\theta)$ is the Givens rotation by angle $\theta$ in the $(0, 1)$-plane. By an exact midpoint coupling on the Lie algebra $\mathfrak{so}(m)$ and an explicit second-moment identity for conjugated skew-symmetric matrices, $P_\theta$ contracts the uniform Frobenius norm of the left-invariant gradient by the exact factor
+\[
+r_\theta = 1 - \frac{m - 2}{m(m - 1)}(1 - \cos\theta) \in (0, 1).
+\]
+Applying reversibility to truncated Poisson sums $G_N = \sum_{k=0}^{N-1} P_\theta^k g_0$, estimating the single-step Dirichlet energy weighted by $e^{s g_0}$, letting $N \to \infty$ and then $\theta \to 0^+$, we derive the differential inequality $M'(s) \le \frac{4 L^2}{m - 2} s M(s)$ for the moment generating function $M(s) = \mathbb{E}[e^{s g_0}]$, and thus $\mathbb{E}[e^{\lambda g_0}] \le \exp\bigl(\frac{2 L^2}{m - 2}\lambda^2\bigr)$. Convolving an arbitrary Frobenius $L$-Lipschitz function with the left-invariant exponential kernel $Z_\beta^{-1} e^{2\beta \langle W, V\rangle_F}$ and letting $\beta \to \infty$ yields
+\[
+\mu\bigl\{V \in \mathrm{SO}(m) : f(V) \le \mathbb{E}[f] - t\bigr\} \le \exp\Bigl(-\frac{(m - 2)t^2}{8 L^2}\Bigr) \qquad (m \ge 4,\ t \ge 0),
+\]
+recovering the exact Ricci-curvature exponent $(m - 2)/8$ without any differential-geometric prerequisites.
+\end{enumerate}
+
+\subsection{Organization of the paper}\label{subsec:org}
+
+Section~\ref{sec:collapse} records the basic functorial properties of $\delta_n(T)$ and establishes the Cartesian-square and complexification upper bounds $\delta_{2n}(T \times T) \le 1$ and $\delta_n(T_{A,\mathbb{C}}) \le 1$ for matrices satisfying $A^2 = -I_{2n}$. Section~\ref{sec:moments} develops the right-preconditioner $W = (I + J_0^{\mathsf{T}} J_0)^{-1/2}$, the Ky Fan--Cauchy--Schwarz inequality, the exact first and second Haar moments of $V \Omega V^{\mathsf{T}}$ on $\mathrm{SO}(2n)$, and the uniform expectation bound $\mathbb{E}[f_{J_0}] \ge \sqrt{n}/16$. Section~\ref{sec:conc} presents the self-contained proof of sub-Gaussian concentration on $\mathrm{SO}(m)$ for $m \ge 4$. Section~\ref{sec:maurey} proves Maurey's empirical Frobenius covering lemma and deduces Theorems~\ref{thm:fin-gap} and~\ref{thm:complexif}. Section~\ref{sec:compact} constructs the block-diagonal compact operator on $\ell^1(\mathbb{N}, \mathbb{R})$, proving Theorems~\ref{thm:compact} and~\ref{thm:main}. Section~\ref{sec:remarks} discusses optimality, oversampling thresholds, the open problem for complex Banach spaces, and duality, and Section~\ref{sec:lean} summarizes the Lean 4 formalization.
+
+\section{Cartesian-Square and Complexification Collapse}\label{sec:collapse}
+
+\subsection{Elementary properties of Kolmogorov widths}\label{subsec:kw-elem}
+
+Let $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$ and let $X, Y$ be normed spaces over $\mathbb{K}$. For every bounded $\mathbb{K}$-linear operator $T : X \to Y$ and every $n \in \mathbb{N}$, write $\mathcal{K}_n(T)$ (\leandecl{kwSet}{72}) for the set of $\delta > 0$ for which there exists a $\mathbb{K}$-linear subspace $L \subseteq Y$ of cardinal dimension $\dim_{\mathbb{K}} L \le n$ with $T(B_X) \subseteq \delta B_Y + L$, so that $\delta_n(T) = \inf \mathcal{K}_n(T)$ (\leandecl{Mathoverflow233102.\allowbreak{}kolmogorovWidth}{58}). Clearly $\mathcal{K}_n(T)$ is bounded below by $0$ (\leandecl{kwSet\lu{}bddBelow}{77}) and nonempty because $\|T\| + 1 \in \mathcal{K}_n(T)$ with $L = \{0\}$ (\leandecl{kwSet\lu{}nonempty}{82}). We freely use the standard monotonicity, homogeneity, and ideal properties of Kolmogorov numbers \cite{Pietsch74,Pietsch87}:
+
+\begin{lemma}\label{lem:kw-basic}
+Let $T : X \to Y$ be a bounded $\mathbb{K}$-linear operator.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item If $m \le n$, then $\delta_n(T) \le \delta_m(T)$.
+  \item For every real scalar $a > 0$, $\delta_n(a T) = a\,\delta_n(T)$.
+  \item If $X_0, Y_0$ are normed spaces over $\mathbb{K}$ and $E : X_0 \to X$, $P : Y \to Y_0$ are bounded $\mathbb{K}$-linear contractions ($\|E\| \le 1$, $\|P\| \le 1$), then $\delta_n(P \circ T \circ E) \le \delta_n(T)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Claim (1) (\leandecl{kolmogorovWidth\lu{}anti}{112}) follows directly from $\mathcal{K}_m(T) \subseteq \mathcal{K}_n(T)$. For claim (2) (\leandecl{kolmogorovWidth\lu{}smul\lu{}pos}{119}), if $\delta \in \mathcal{K}_n(T)$ is witnessed by $L$, then every $x \in B_X$ satisfies $T x = \delta y + z$ with $y \in B_Y$ and $z \in L$, so $(a T) x = (a \delta) y + a z \in (a \delta) B_Y + L$, giving $a \delta \in \mathcal{K}_n(a T)$; applying this also to $a^{-1}$ and $a T$ shows $\mathcal{K}_n(a T) = a \mathcal{K}_n(T)$. For claim (3) (\leandecl{kolmogorovWidth\lu{}comp\lu{}contraction}{146}), if $\delta \in \mathcal{K}_n(T)$ is witnessed by $L \subseteq Y$, then $L_0 = P(L) \subseteq Y_0$ satisfies $\dim_{\mathbb{K}} L_0 \le \dim_{\mathbb{K}} L \le n$, and for $x_0 \in B_{X_0}$ we have $E x_0 \in B_X$, hence $T(E x_0) = \delta y + z$ with $y \in B_Y$ and $z \in L$, and therefore $P(T(E x_0)) = \delta P y + P z \in \delta B_{Y_0} + L_0$ since $\|P y\| \le \|y\| \le 1$. Taking infima completes the proof.
+\end{proof}
+
+\subsection{\texorpdfstring{Matrix operators on $\ell^1_m(\mathbb{K})$ and algebraic width collapse}{Matrix operators on l1m(K) and algebraic width collapse}}\label{subsec:matrix-collapse}
+
+For a real matrix $A = (A_{ij})_{i,j \in \{0,\dots,m-1\}} \in M_m(\mathbb{R})$ and $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$, the induced operator $T_{A,\mathbb{K}} : \ell^1_m(\mathbb{K}) \to \ell^1_m(\mathbb{K})$ (\leandecl{Mathoverflow233102.\allowbreak{}l1MatrixOp}{65}) acts by $(T_{A,\mathbb{K}} x)_i = \sum_{j=0}^{m-1} A_{ij} x_j$ (\leandecl{l1MatrixOp\lu{}apply}{170}). If $A^2 = -I_m$, then $T_{A,\mathbb{K}}^2 = -I$ (\leandecl{l1MatrixOp\lu{}sq\lu{}eq\lu{}neg\lu{}id}{175}).
+
+\begin{lemma}\label{lem:l1-norm}
+For every $A \in M_m(\mathbb{R})$ and $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$, if $\sum_{i=0}^{m-1} |A_{ij}| \le C$ for every column $j$ (with $C \ge 0$), then $\|T_{A,\mathbb{K}}\| \le C$. In particular, if $A^{\mathsf{T}} A = I_m$, then $\|T_{A,\mathbb{K}}\| \le \sqrt{m}$.
+\end{lemma}
+
+\begin{proof}
+Formalized as \leandecl{l1MatrixOp\lu{}opNorm\lu{}le}{189}, \leandecl{l1MatrixOp\lu{}orth\lu{}opNorm\lu{}le}{213}. By the triangle inequality and Tonelli rearrangement of finite sums,
+\[
+\|T_{A,\mathbb{K}} x\|_1 = \sum_{i=0}^{m-1} \Bigl|\sum_{j=0}^{m-1} A_{ij} x_j\Bigr| \le \sum_{j=0}^{m-1} \Bigl(\sum_{i=0}^{m-1} |A_{ij}|\Bigr) |x_j| \le C \|x\|_1.
+\]
+
+When $A^{\mathsf{T}} A = I_m$, each column has $\sum_{i=0}^{m-1} A_{ij}^2 = 1$, so Cauchy--Schwarz gives $\bigl(\sum_{i=0}^{m-1} |A_{ij}|\bigr)^2 \le m \sum_{i=0}^{m-1} A_{ij}^2 = m$ and thus $\sum_{i=0}^{m-1} |A_{ij}| \le \sqrt{m}$.
+\end{proof}
+
+\begin{proposition}\label{prop:prod-le-one}
+Let $n \in \mathbb{N}$ and let $T : \ell^1_{2n}(\mathbb{R}) \to \ell^1_{2n}(\mathbb{R})$ be a bounded real-linear operator satisfying $T^2 = -I$. Then
+\[
+\delta_{2n}(T \times T) \le 1.
+\]
+\end{proposition}
+
+\begin{proof}
+Formalized as \leandecl{kolmogorovWidth\lu{}prodMap\lu{}le\lu{}one}{227}. Set $X = \ell^1_{2n}(\mathbb{R})$ and define the graph subspace $W = \{(v, T v) : v \in X\} \subseteq X \times X$, which is the image of the linear map $v \mapsto (v, T v)$ and therefore satisfies $\dim_{\mathbb{R}} W \le \dim_{\mathbb{R}} X = 2n$. Let $(x_1, x_2) \in B_{X \times X}$, so that $\max(\|x_1\|_1, \|x_2\|_1) \le 1$. Setting $y = (-x_2, x_1)$ and $v = T x_1 + x_2$, we have $\|y\| = \max(\|-x_2\|_1, \|x_1\|_1) \le 1$, $(v, T v) \in W$, and using $T^2 x_1 = -x_1$,
+\[
+y + (v, T v) = \bigl(-x_2 + T x_1 + x_2,\ x_1 + T^2 x_1 + T x_2\bigr) = (T x_1, T x_2).
+\]
+
+Hence $1 \in \mathcal{K}_{2n}(T \times T)$, so $\delta_{2n}(T \times T) \le 1$.
+\end{proof}
+
+\begin{proposition}\label{prop:complex-le-one}
+Let $n \in \mathbb{N}$ and let $A \in M_{2n}(\mathbb{R})$ satisfy $A^2 = -I_{2n}$. Then the complexified operator $T_{A,\mathbb{C}} : \ell^1_{2n}(\mathbb{C}) \to \ell^1_{2n}(\mathbb{C})$ satisfies
+\[
+\delta_n(T_{A,\mathbb{C}}) \le 1.
+\]
+\end{proposition}
+
+\begin{proof}
+Formalized as \leandecl{kolmogorovWidth\lu{}complexification\lu{}le\lu{}one}{255}. Write $T = T_{A,\mathbb{C}}$ on $X = \ell^1_{2n}(\mathbb{C})$, so $T^2 = -I$, and introduce the eigenspaces
+\[
+L_+ = \ker(T - i I), \qquad L_- = \ker(T + i I).
+\]
+
+Coordinatewise complex conjugation $\sigma : X \to X$, $(\sigma x)_r = \overline{x_r}$, is a conjugate-linear involution commuting with $T$ because $A$ has real entries. If $x \in L_+$, then $T(\sigma x) = \sigma(T x) = \sigma(i x) = -i\,\sigma x$, so $\sigma(L_+) \subseteq L_-$; symmetrically $\sigma(L_-) \subseteq L_+$. Consequently $\sigma$ maps any $\mathbb{C}$-basis of $L_+$ to a $\mathbb{C}$-linearly independent tuple in $L_-$ and vice versa, giving $\dim_{\mathbb{C}} L_+ = \dim_{\mathbb{C}} L_-$. Moreover $L_+ \cap L_- = \{0\}$, because $T x = i x = -i x$ implies $2i x = 0$ and thus $x = 0$. Therefore
+\[
+2 \dim_{\mathbb{C}} L_+ = \dim_{\mathbb{C}} L_+ + \dim_{\mathbb{C}} L_- = \dim_{\mathbb{C}}(L_+ + L_-) \le \dim_{\mathbb{C}} X = 2n,
+\]
+so $\dim_{\mathbb{C}} L_+ \le n$. Finally, for every $x \in B_X$, set $y = -i x$ and $z = T x + i x$. Then $\|y\|_1 = |-i|\,\|x\|_1 = \|x\|_1 \le 1$, $T z = T^2 x + i T x = -x + i T x = i(T x + i x) = i z$ so that $z \in L_+$, and $y + z = T x$. Hence $1 \in \mathcal{K}_n(T)$ and $\delta_n(T) \le 1$.
+\end{proof}
+
+\section{Preconditioned Second Moments of Random Orthogonal Complex Structures}\label{sec:moments}
+
+\subsection{Frobenius calculus, spectral preconditioning, and the Ky Fan bound}\label{subsec:kyfan}
+
+For matrices $M, N \in M_m(\mathbb{R})$, equip $M_m(\mathbb{R})$ with the Frobenius inner product and norm (\leandecl{frobInner}{392}, \leandecl{frobNormSq}{395}, \leandecl{frobNorm}{398})
+\[
+\langle M, N\rangle_F = \sum_{i,j=0}^{m-1} M_{ij} N_{ij} = \mathrm{tr}(M^{\mathsf{T}} N), \qquad \|M\|_F = \sqrt{\langle M, M\rangle_F}.
+\]
+
+This norm is invariant under left and right multiplication by orthogonal matrices (\leandecl{frobNorm\lu{}orth\lu{}mul}{512}, \leandecl{frobNorm\lu{}mul\lu{}orth}{517}) and contracts under left or right multiplication by any Euclidean contraction (\leandecl{frobNormSq\lu{}mul\lu{}contraction\lu{}left}{596}, \leandecl{frobNormSq\lu{}mul\lu{}contraction\lu{}right}{607}): if $C \in M_m(\mathbb{R})$ satisfies $\|C v\|_2^2 \le \|v\|_2^2$ for all $v \in \mathbb{R}^m$, then $\|C M\|_F^2 = \sum_j \|C M_{\bullet,j}\|_2^2 \le \sum_j \|M_{\bullet,j}\|_2^2 = \|M\|_F^2$, and if $C^{\mathsf{T}}$ is a Euclidean contraction (equivalently $C$ is, by \leandecl{transpose\lu{}contraction}{638}), then $\|M C\|_F = \|C^{\mathsf{T}} M^{\mathsf{T}}\|_F \le \|M^{\mathsf{T}}\|_F = \|M\|_F$. Every symmetric idempotent $P \in M_m(\mathbb{R})$ is a Euclidean contraction (\leandecl{orthProj\lu{}contraction}{621}), since $\|P v\|_2^2 + \|(I_m - P) v\|_2^2 = \|v\|_2^2$.
+
+\begin{lemma}\label{lem:inv-sqrt}
+For every $J_0 \in M_m(\mathbb{R})$, there exists $W \in M_m(\mathbb{R})$ such that:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item $W^{\mathsf{T}} = W$ and $W(I_m + J_0^{\mathsf{T}} J_0) W = I_m$;
+  \item both $W$ and $J_0 W$ are Euclidean contractions: $\|W v\|_2^2 \le \|v\|_2^2$ and $\|J_0 W v\|_2^2 \le \|v\|_2^2$ for all $v \in \mathbb{R}^m$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Formalized as \leandecl{exists\lu{}invSqrt\lu{}one\lu{}add\lu{}gram}{675}. The matrix $S = I_m + J_0^{\mathsf{T}} J_0$ is real symmetric, so by the finite-dimensional spectral theorem (\leandecl{hermitian\lu{}spectral\lu{}real}{659}) there exist an orthogonal matrix $Q \in M_m(\mathbb{R})$ and real eigenvalues $\lambda_0, \dots, \lambda_{m-1}$ such that $S = Q\,\mathrm{diag}(\lambda_0, \dots, \lambda_{m-1})\,Q^{\mathsf{T}}$. For each unit eigenvector $u_i$, $\lambda_i = \langle u_i, S u_i\rangle = 1 + \|J_0 u_i\|_2^2 \ge 1$. Set $W = Q\,\mathrm{diag}(\lambda_0^{-1/2}, \dots, \lambda_{m-1}^{-1/2})\,Q^{\mathsf{T}}$. Then $W^{\mathsf{T}} = W$ and
+\[
+W S W = Q\,\mathrm{diag}(\lambda_i^{-1/2} \lambda_i \lambda_i^{-1/2})\,Q^{\mathsf{T}} = Q Q^{\mathsf{T}} = I_m.
+\]
+
+Since $0 < \lambda_i^{-1/2} \le 1$, every $v \in \mathbb{R}^m$ satisfies $\|W v\|_2^2 = \sum_i \lambda_i^{-1} (Q^{\mathsf{T}} v)_i^2 \le \sum_i (Q^{\mathsf{T}} v)_i^2 = \|v\|_2^2$. Finally,
+\[
+\|W v\|_2^2 + \|J_0 W v\|_2^2 = \langle v, W(I_m + J_0^{\mathsf{T}} J_0) W v\rangle = \|v\|_2^2,
+\]
+whence $\|J_0 W v\|_2^2 \le \|v\|_2^2$ because $\|W v\|_2^2 \ge 0$.
+\end{proof}
+
+For $q \le m$, call $P \in M_m(\mathbb{R})$ a \emph{rank-$q$ orthogonal projection} (\leandecl{IsOrthProjRank}{774}) if $P^{\mathsf{T}} = P$, $P^2 = P$, and $\mathrm{tr}\,P = q$. Such projections always exist (\leandecl{isOrthProjRank\lu{}nonempty}{777}), and any matrix $R \in M_m(\mathbb{R})$ of rank at most $p$ (where $p + q = m$) is annihilated on the left by one: choosing an orthonormal basis of $(\mathrm{im}\,R)^\perp$, whose dimension is $m - \mathrm{rank}(R) \ge q$, and forming $P = \sum_{r=0}^{q-1} u_r u_r^{\mathsf{T}}$ gives $P \in \mathcal{P}_{m,q}$ with $P R = 0$ (\leandecl{exists\lu{}orthProjRank\lu{}annihilating}{797}), where $\mathcal{P}_{m,q}$ denotes the set of all rank-$q$ orthogonal projections in $M_m(\mathbb{R})$.
+
+\begin{lemma}\label{lem:ky-fan}
+Let $p, q, m \in \mathbb{N}$ with $p + q = m$. For every $M \in M_m(\mathbb{R})$ and every rank-$q$ orthogonal projection $P \in \mathcal{P}_{m,q}$,
+\[
+\|P M\|_F^2 \ge \mathrm{tr}(M^{\mathsf{T}} M) - \sqrt{p\,\mathrm{tr}\bigl((M^{\mathsf{T}} M)^2\bigr)}.
+\]
+\end{lemma}
+
+\begin{proof}
+Formalized as \leandecl{kyFan\lu{}frobNormSq\lu{}ge}{891}. Diagonalize the positive-semidefinite matrix $B = M M^{\mathsf{T}} = Q\,\mathrm{diag}(\lambda_0, \dots, \lambda_{m-1})\,Q^{\mathsf{T}}$ with $Q$ orthogonal and $\lambda_i \ge 0$, and put $w_i = (Q^{\mathsf{T}} P Q)_{ii}$. Using $P^{\mathsf{T}} = P$, $P^2 = P$, and $Q^{\mathsf{T}} Q = I_m$, one has $0 \le w_i \le 1$ (since $w_i = \|P Q e_i\|_2^2 \le \|Q e_i\|_2^2 = 1$), $\sum_{i=0}^{m-1} w_i = \mathrm{tr}(Q^{\mathsf{T}} P Q) = \mathrm{tr}\,P = q$, and
+\[
+\|P M\|_F^2 = \mathrm{tr}(P B) = \mathrm{tr}\bigl((Q^{\mathsf{T}} P Q)\,\mathrm{diag}(\lambda_0, \dots, \lambda_{m-1})\bigr) = \sum_{i=0}^{m-1} w_i \lambda_i = \sum_{i=0}^{m-1} \lambda_i - \sum_{i=0}^{m-1} a_i \lambda_i,
+\]
+where $a_i = 1 - w_i \in [0, 1]$ satisfies $\sum_{i=0}^{m-1} a_i = m - q = p$. This is Ky Fan's variational representation \cite{Fan49}; instead of sorting the eigenvalues, we apply Cauchy--Schwarz directly and use $a_i^2 \le a_i$:
+\[
+\Bigl(\sum_{i=0}^{m-1} a_i \lambda_i\Bigr)^2 \le \Bigl(\sum_{i=0}^{m-1} a_i^2\Bigr)\Bigl(\sum_{i=0}^{m-1} \lambda_i^2\Bigr) \le \Bigl(\sum_{i=0}^{m-1} a_i\Bigr)\Bigl(\sum_{i=0}^{m-1} \lambda_i^2\Bigr) = p\,\mathrm{tr}(B^2).
+\]
+
+By cyclicity of the trace, $\sum_i \lambda_i = \mathrm{tr}\,B = \mathrm{tr}(M^{\mathsf{T}} M)$ and $\mathrm{tr}(B^2) = \mathrm{tr}\bigl((M^{\mathsf{T}} M)^2\bigr)$, yielding the stated inequality.
+\end{proof}
+
+\subsection{\texorpdfstring{Haar measure and exact second moments on $\mathrm{SO}(2n)$}{Haar measure and exact second moments on SO(2n)}}\label{subsec:haar-moments}
+
+Define the compact topological group
+\[
+\mathrm{SO}(m) = \bigl\{V \in M_m(\mathbb{R}) : V^{\mathsf{T}} V = I_m \text{ and } \det V = 1\bigr\}
+\]
+(\leandecl{SOGroup}{1070}), which is closed in $M_m(\mathbb{R})$ and bounded because $|V_{ij}| \le 1$ for all $i, j$. Let $\mu = \mu_m$ denote the unique left-invariant Borel probability measure on $\mathrm{SO}(m)$ (\leandecl{haarSO}{1159}, defined by normalizing Mathlib's Haar measure with the positive compact $\mathrm{SO}(m)$ itself, \leandecl{soTopPosCompacts}{1153}). By uniqueness of left-invariant probability measures (\leandecl{haarSO\lu{}eq\lu{}of\lu{}isMulLeftInvariant}{1171}), for every $g \in \mathrm{SO}(m)$ the right-translated measure $\mu \circ (\cdot\,g)^{-1}$---which remains a left-invariant probability measure since left and right multiplication commute---equals $\mu$ (\leandecl{haarSO\lu{}map\lu{}mul\lu{}right}{1179}). Hence $\mu$ is bi-invariant (\leandecl{integral\lu{}haarSO\lu{}mul\lu{}left}{1194}, \leandecl{integral\lu{}haarSO\lu{}mul\lu{}right}{1208}).
+
+For a permutation $\tau \in S_m$, let $P_\tau \in M_m(\mathbb{R})$ (\leandecl{permMat}{1224}) have $(r, s)$-entry $\mathbf{1}_{\tau(r) = s}$; then $P_\tau^{\mathsf{T}} P_\tau = I_m$ (\leandecl{permMat\lu{}orth}{1227}), $\det P_\tau = \mathrm{sgn}(\tau)$ (\leandecl{permMat\lu{}det}{1237}), and $(P_\tau M P_\tau^{\mathsf{T}})_{rs} = M_{\tau(r),\tau(s)}$ (\leandecl{permMat\lu{}conj\lu{}apply}{1257}). For distinct indices $u \ne v$ in $\{0, \dots, m - 1\}$, let $D_{u,v} = \mathrm{diag}(\varepsilon_0, \dots, \varepsilon_{m-1})$ with $\varepsilon_u = \varepsilon_v = -1$ and $\varepsilon_r = +1$ otherwise; then $D_{u,v} \in \mathrm{SO}(m)$ because $\det D_{u,v} = (-1)^2 = 1$ (\leandecl{doubleSignSO}{1479}).
+
+For $n \in \mathbb{N}$, define the standard complex structure $\Omega \in M_{2n}(\mathbb{R})$ (\leandecl{stdOmega}{1388}) in $2 \times 2$ blocks by
+\[
+\Omega_{i,j} = \begin{cases} -1 & \text{if } i \text{ is even and } j = i + 1, \\ +1 & \text{if } i \text{ is odd and } j = i - 1, \\ 0 & \text{otherwise.} \end{cases}
+\]
+
+Then $\Omega^{\mathsf{T}} = -\Omega$ (\leandecl{stdOmega\lu{}transpose}{1394}), $\Omega^2 = -I_{2n}$ (\leandecl{stdOmega\lu{}sq}{1405}), and $\Omega^{\mathsf{T}} \Omega = I_{2n}$ (\leandecl{stdOmega\lu{}orth}{1441}). For $V \in \mathrm{SO}(2n)$, set
+\[
+U(V) = V \Omega V^{\mathsf{T}}
+\]
+(\leandecl{conjOmega}{1444}), which inherits $U(V)^{\mathsf{T}} = -U(V)$, $U(V)^2 = -I_{2n}$, and $U(V)^{\mathsf{T}} U(V) = I_{2n}$ (\leandecl{conjOmega\lu{}transpose}{1447}, \leandecl{conjOmega\lu{}sq}{1451}, \leandecl{conjOmega\lu{}orth}{1460}), and satisfies the Lipschitz estimate (\leandecl{conjOmega\lu{}lipschitz}{1464})
+\[
+\|U(V_1) - U(V_2)\|_F \le \|(V_1 - V_2)\Omega V_1^{\mathsf{T}}\|_F + \|V_2 \Omega (V_1 - V_2)^{\mathsf{T}}\|_F = 2\|V_1 - V_2\|_F.
+\]
+
+Because we integrate over the connected group $\mathrm{SO}(2n)$ rather than the full orthogonal group $\mathrm{O}(2n)$, the first and second moments of $U(V)$ exhibit small-dimension exceptions at $n = 1$ (where $U(V) = \Omega$ is constant) and at $n = 2$ (where four distinct indices carry a nonvanishing Pfaffian term). For $n \ge 2$ and $n \ge 3$, respectively, even-parity sign flips and alternating permutations restore the exact $\mathrm{O}(2n)$ moments.
+
+\begin{lemma}\label{lem:so-moments}
+Let $V$ be distributed according to the Haar probability measure $\mu$ on $\mathrm{SO}(2n)$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item If $n \ge 2$, then for all $a, b \in \{0, \dots, 2n - 1\}$,
+\[
+\int_{\mathrm{SO}(2n)} U(V)_{ab}\,d\mu(V) = 0.
+\]
+  \item If $n \ge 3$, then for all $a, b, c, d \in \{0, \dots, 2n - 1\}$,
+\[
+\int_{\mathrm{SO}(2n)} U(V)_{ab} U(V)_{cd}\,d\mu(V) = \frac{\delta_{ac}\delta_{bd} - \delta_{ad}\delta_{bc}}{2n - 1}.
+\]
+  \item Consequently, if $n \ge 3$, then for all deterministic matrices $P, Q \in M_{2n}(\mathbb{R})$,
+\[
+\int_{\mathrm{SO}(2n)} \mathrm{tr}\bigl(U(V) P U(V)^{\mathsf{T}} Q\bigr)\,d\mu(V) = \frac{(\mathrm{tr}\,P)(\mathrm{tr}\,Q) - \mathrm{tr}(P Q^{\mathsf{T}})}{2n - 1}.
+\]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Formalized as \leandecl{integral\lu{}conjOmega\lu{}entry}{1494}, \leandecl{integral\lu{}conjOmega\lu{}entry\lu{}mul}{1525}, \leandecl{integral\lu{}trace\lu{}conjOmega\lu{}mul\lu{}transpose}{1719}. Observe that for every $g \in \mathrm{SO}(2n)$, $U(g V) = g U(V) g^{\mathsf{T}}$, and left invariance of $\mu$ implies that $U(g V)$ has the same law as $U(V)$.
+
+(1) Since $2n \ge 4$, we can choose $u \in \{0, \dots, 2n - 1\} \setminus \{a, b\}$. For $g = D_{a,u} \in \mathrm{SO}(2n)$, we have $U(g V)_{ab} = \varepsilon_a \varepsilon_b U(V)_{ab} = -U(V)_{ab}$ (if $a = b$, already $U(V)_{aa} = 0$ by skew-symmetry). Integrating gives $\mathbb{E}[U_{ab}] = -\mathbb{E}[U_{ab}]$, hence $\mathbb{E}[U_{ab}] = 0$.
+
+(2) Write $I(a, b, c, d) = \mathbb{E}[U(V)_{ab} U(V)_{cd}]$. If $a = b$ or $c = d$, then $U(V)_{ab} U(V)_{cd} \equiv 0$ by skew-symmetry, matching the right-hand side. Assume $a \ne b$ and $c \ne d$. Suppose some index $t$ occurs with odd multiplicity in the four-tuple $(a, b, c, d)$, so $t$ equals either one or three of $a, b, c, d$; since $a \ne b$ and $c \ne d$, in fact $t$ occurs once. Because $2n \ge 6 > 4$, there exists $u \notin \{a, b, c, d\}$. Applying left invariance with $g = D_{t,u} \in \mathrm{SO}(2n)$ multiplies $U(V)_{ab} U(V)_{cd}$ by $\varepsilon_a \varepsilon_b \varepsilon_c \varepsilon_d = (-1)^1 = -1$, proving $I(a, b, c, d) = 0$. Since $a \ne b$ and $c \ne d$, every index occurs with even multiplicity if and only if $\{a, b\} = \{c, d\}$, leaving only the two cases $(c, d) = (a, b)$ and $(c, d) = (b, a)$ (with $I(a, b, b, a) = -I(a, b, a, b)$ by skew-symmetry).
+
+It remains to show that $\mathbb{E}[U(V)_{rs}^2] = (2n - 1)^{-1}$ for all distinct $r \ne s$. For any two ordered pairs $(r, s)$ and $(r', s')$ of distinct indices, choose $\tau \in S_{2n}$ with $\tau(r) = r'$ and $\tau(s) = s'$. If $\mathrm{sgn}(\tau) = -1$, use $2n \ge 6$ to choose two distinct indices $u, v \notin \{r, s\}$ and replace $\tau$ by $\tau' = \tau \circ (u\ v)$, which still maps $(r, s)$ to $(r', s')$ and satisfies $\mathrm{sgn}(\tau') = +1$. Then $P_{\tau'}^{\mathsf{T}} \in \mathrm{SO}(2n)$ and $U(P_{\tau'}^{\mathsf{T}} V)_{r's'} = U(V)_{rs}$, so $c_{\mathrm{off}} = \mathbb{E}[U(V)_{rs}^2]$ is independent of the distinct pair $(r, s)$. Since $U(V)_{rr} = 0$ and $\sum_{r,s} U(V)_{rs}^2 = \mathrm{tr}(U(V)^{\mathsf{T}} U(V)) = \mathrm{tr}(I_{2n}) = 2n$ pointwise, summing over all $2n(2n - 1)$ off-diagonal pairs yields $2n(2n - 1)\,c_{\mathrm{off}} = 2n$, so $c_{\mathrm{off}} = (2n - 1)^{-1}$.
+
+(3) Expanding the trace and applying (2) term by term,
+\[
+\begin{aligned}
+\mathbb{E}\bigl[\mathrm{tr}(U P U^{\mathsf{T}} Q)\bigr]
+&= \sum_{i,j,k,\ell} P_{jk} Q_{\ell i}\,\mathbb{E}[U_{ij} U_{\ell k}] \\
+&= \frac{1}{2n - 1} \sum_{i,j,k,\ell} P_{jk} Q_{\ell i}(\delta_{i\ell}\delta_{jk} - \delta_{ik}\delta_{j\ell})
+= \frac{(\mathrm{tr}\,P)(\mathrm{tr}\,Q) - \mathrm{tr}(P Q^{\mathsf{T}})}{2n - 1}.
+\end{aligned}
+\]
+\end{proof}
+
+The exact same alternating-permutation symmetry proves the following variance formula for a conjugated deterministic skew-symmetric matrix, which we will also need in Section~\ref{sec:conc}.
+
+\begin{lemma}\label{lem:skew-var}
+Let $m \ge 4$, let $X \in M_m(\mathbb{R})$ satisfy $X^{\mathsf{T}} = -X$, and let $i \ne j$ in $\{0, \dots, m - 1\}$. Then
+\[
+\int_{\mathrm{SO}(m)} \bigl((A^{\mathsf{T}} X A)_{ij}\bigr)^2\,d\mu_m(A) = \frac{\|X\|_F^2}{m(m - 1)}.
+\]
+\end{lemma}
+
+\begin{proof}
+Formalized as \leandecl{integral\lu{}conj\lu{}skew\lu{}entry\lu{}sq}{1272}. Because $m \ge 4$, any two distinct ordered pairs $(i, j)$ and $(i', j')$ are connected by an even permutation $\tau \in A_m$: if $\tau_0(i) = i'$ and $\tau_0(j) = j'$ with $\mathrm{sgn}(\tau_0) = -1$, compose with the transposition of the two remaining elements outside $\{i, j\}$. Right invariance of $\mu_m$ under $P_\tau \in \mathrm{SO}(m)$ shows that $\mathbb{E}\bigl[((A^{\mathsf{T}} X A)_{ij})^2\bigr]$ is independent of $i \ne j$. Since $A^{\mathsf{T}} X A$ is skew-symmetric (so its diagonal vanishes) and $\|A^{\mathsf{T}} X A\|_F^2 = \|X\|_F^2$ pointwise, summing over all $m(m - 1)$ distinct pairs gives $m(m - 1)\,\mathbb{E}\bigl[((A^{\mathsf{T}} X A)_{ij})^2\bigr] = \|X\|_F^2$.
+\end{proof}
+
+\subsection{The weighted singular-value functional and its expectation lower bound}\label{subsec:wwf}
+
+For $q \le 2n$ and $J_0, W \in M_{2n}(\mathbb{R})$, define $f_{q, J_0, W} : \mathrm{SO}(2n) \to \mathbb{R}$ (\leandecl{weightedWidthFunc}{1786}) by
+\[
+f_{q, J_0, W}(V) = \inf_{P \in \mathcal{P}_{2n, q}} \|P(U(V) + J_0) W\|_F.
+\]
+
+\begin{lemma}\label{lem:wwf-props}
+Let $q \le 2n$ and $J_0, W \in M_{2n}(\mathbb{R})$, with $W^{\mathsf{T}} = W$ and $W$ a Euclidean contraction.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item $f_{q, J_0, W}(V) \ge 0$ for all $V \in \mathrm{SO}(2n)$.
+  \item If $q \le n$ and $J_0 W$ is also a Euclidean contraction, then $f_{q, J_0, W}(V) \le 2\sqrt{n}$ for all $V \in \mathrm{SO}(2n)$.
+  \item For all $V_1, V_2 \in \mathrm{SO}(2n)$,
+\[
+\bigl|f_{q, J_0, W}(V_1) - f_{q, J_0, W}(V_2)\bigr| \le 2\|V_1 - V_2\|_F.
+\]
+  \item If $p + q = 2n$ and $J, R \in M_{2n}(\mathbb{R})$ satisfy $U(V) + J = R$ with $\mathrm{rank}(R) \le p$, then
+\[
+f_{q, J_0, W}(V) \le \|J - J_0\|_F.
+\]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+See the four lemmas \leandecl{weightedWidthFunc\lu{}nonneg}{1797}, \leandecl{weightedWidthFunc\lu{}le\lu{}two\lu{}sqrt}{1827}, \leandecl{weightedWidthFunc\lu{}lipschitz}{1903}, and \leandecl{weightedWidthFunc\lu{}le\lu{}frobNorm\lu{}sub}{1939}. Claim (1) holds because $\mathcal{P}_{2n,q}$ is nonempty and $\|M\|_F \ge 0$. For (2), pick any $P \in \mathcal{P}_{2n,q}$; then $\|P\|_F = \sqrt{\mathrm{tr}(P^{\mathsf{T}} P)} = \sqrt{\mathrm{tr}\,P} = \sqrt{q} \le \sqrt{n}$, and by the triangle inequality and contractivity of $W$, $U(V)$, and $J_0 W$ (hence of their transposes),
+\[
+\|P(U(V) + J_0) W\|_F \le \|P U(V) W\|_F + \|P(J_0 W)\|_F \le \|P\|_F + \|P\|_F = 2\sqrt{q} \le 2\sqrt{n}.
+\]
+
+For (3), for every $P \in \mathcal{P}_{2n,q}$ we have
+\[
+\begin{aligned}
+f_{q, J_0, W}(V_1) &\le \|P(U(V_1) + J_0) W\|_F \\
+&\le \|P(U(V_2) + J_0) W\|_F + \|P(U(V_1) - U(V_2)) W\|_F \\
+&\le \|P(U(V_2) + J_0) W\|_F + \|U(V_1) - U(V_2)\|_F \\
+&\le \|P(U(V_2) + J_0) W\|_F + 2\|V_1 - V_2\|_F;
+\end{aligned}
+\]
+taking the infimum over $P$ and exchanging $V_1, V_2$ yields (3). For (4), choose $P \in \mathcal{P}_{2n,q}$ with $P R = 0$; then $P(U(V) + J_0) = P(R - J + J_0) = P(J_0 - J)$, so
+\[
+f_{q, J_0, W}(V) \le \|P(J_0 - J) W\|_F \le \|J_0 - J\|_F = \|J - J_0\|_F.
+\]
+\end{proof}
+
+\begin{proposition}\label{prop:wwf-exp}
+Let $n \ge 20$, set $p = n + \lfloor n/10 \rfloor$ and $q = 2n - p$, and let $J_0 \in M_{2n}(\mathbb{R})$ be arbitrary. With $W = (I_{2n} + J_0^{\mathsf{T}} J_0)^{-1/2}$ given by Lemma~\ref{lem:inv-sqrt}, the functional $f = f_{q, J_0, W}$ satisfies
+\[
+\int_{\mathrm{SO}(2n)} f(V)\,d\mu(V) \ge \frac{\sqrt{n}}{16}.
+\]
+\end{proposition}
+
+\begin{proof}
+Formalized as \leandecl{integral\lu{}weightedWidthFunc\lu{}ge}{1962}. Set $M(V) = (U(V) + J_0) W$ and $A(V) = M(V)^{\mathsf{T}} M(V)$. Note that $n \ge 3$, $q = n - \lfloor n/10 \rfloor \le n$, and $f$ is continuous on the compact space $\mathrm{SO}(2n)$ by Lemma~\ref{lem:wwf-props}(3). Using $U(V)^{\mathsf{T}} U(V) = I_{2n}$, $W^{\mathsf{T}} = W$, and $W(I_{2n} + J_0^{\mathsf{T}} J_0) W = I_{2n}$, we expand
+\[
+A(V) = W(I_{2n} + J_0^{\mathsf{T}} J_0) W + S(V) + S(V)^{\mathsf{T}} = I_{2n} + S(V) + S(V)^{\mathsf{T}},
+\]
+where $X = W J_0^{\mathsf{T}}$ and $S(V) = X U(V) W$.
+
+\emph{First moment.} By linearity of integration and Lemma~\ref{lem:so-moments}(1) (since $n \ge 2$),
+\[
+\mathbb{E}[\mathrm{tr}\,S(V)] = \sum_{a,b} (W X)_{ba}\,\mathbb{E}[U(V)_{ab}] = 0,
+\]
+and therefore
+\[
+\mathbb{E}[\mathrm{tr}\,A(V)] = \mathrm{tr}(I_{2n}) + 2\,\mathbb{E}[\mathrm{tr}\,S(V)] = 2n.
+\]
+
+\emph{Second moment.} Expanding $A(V)^2 = \bigl(I_{2n} + S(V) + S(V)^{\mathsf{T}}\bigr)^2$ and using cyclicity and transpose invariance of the trace gives
+\[
+\mathrm{tr}\bigl(A(V)^2\bigr) = 2n + 4\,\mathrm{tr}\,S(V) + 2\,\mathrm{tr}\bigl(S(V) S(V)^{\mathsf{T}}\bigr) + 2\,\mathrm{tr}\bigl(S(V)^2\bigr).
+\]
+
+Put $P_1 = W^2$, $Q_1 = X^{\mathsf{T}} X = J_0 W^2 J_0^{\mathsf{T}}$, and $P_2 = W X = W^2 J_0^{\mathsf{T}}$. By cyclicity and $U(V)^{\mathsf{T}} = -U(V)$,
+\[
+\mathrm{tr}\bigl(S(V) S(V)^{\mathsf{T}}\bigr) = \mathrm{tr}\bigl(U(V) P_1 U(V)^{\mathsf{T}} Q_1\bigr), \qquad \mathrm{tr}\bigl(S(V)^2\bigr) = -\mathrm{tr}\bigl(U(V) P_2 U(V)^{\mathsf{T}} P_2\bigr).
+\]
+
+Integrating and applying Lemma~\ref{lem:so-moments}(3) twice (since $n \ge 3$) yields the exact identity
+\[
+\mathbb{E}\bigl[\mathrm{tr}(A(V)^2)\bigr] = 2n + \frac{2}{2n - 1}\Bigl((\mathrm{tr}\,P_1)(\mathrm{tr}\,Q_1) - \mathrm{tr}(P_1 Q_1^{\mathsf{T}}) + \mathrm{tr}(P_2 P_2^{\mathsf{T}}) - (\mathrm{tr}\,P_2)^2\Bigr).
+\]
+
+We bound each of the four terms inside the parentheses uniformly in $J_0$:
+\begin{itemize}[leftmargin=1.8em]
+  \item By cyclicity, $\mathrm{tr}\,P_1 + \mathrm{tr}\,Q_1 = \mathrm{tr}(W^2 + W J_0^{\mathsf{T}} J_0 W) = \mathrm{tr}\bigl(W(I_{2n} + J_0^{\mathsf{T}} J_0) W\bigr) = \mathrm{tr}(I_{2n}) = 2n$, so by AM--GM, $(\mathrm{tr}\,P_1)(\mathrm{tr}\,Q_1) \le n^2$.
+  \item Since $Q_1^{\mathsf{T}} = Q_1$, $\mathrm{tr}(P_1 Q_1^{\mathsf{T}}) = \mathrm{tr}(W^2 J_0 W^2 J_0^{\mathsf{T}}) = \|W J_0^{\mathsf{T}} W\|_F^2 \ge 0$.
+  \item Likewise, using $W J_0^{\mathsf{T}} J_0 W = I_{2n} - P_1$,
+\[
+\mathrm{tr}(P_2 P_2^{\mathsf{T}}) = \mathrm{tr}(W^2 J_0^{\mathsf{T}} J_0 W^2) = \mathrm{tr}\bigl(W(I_{2n} - P_1) W\bigr) = \mathrm{tr}(P_1 - P_1^2).
+\]
+\end{itemize}
+
+Each eigenvalue $\mu_i$ of the symmetric matrix $P_1 = W^2$ satisfies $\mu_i - \mu_i^2 = \frac{1}{4} - (\mu_i - \frac{1}{2})^2 \le \frac{1}{4}$, so $\mathrm{tr}(P_2 P_2^{\mathsf{T}}) = \sum_{i=0}^{2n-1} (\mu_i - \mu_i^2) \le \frac{2n}{4} = \frac{n}{2}$.
+\begin{itemize}[leftmargin=1.8em]
+  \item Trivially $(\mathrm{tr}\,P_2)^2 \ge 0$.
+\end{itemize}
+
+Consequently, since $2n - 1 > 0$ and $2(n^2 + n/2) = 2n^2 + n \le (n + 2)(2n - 1) = 2n^2 + 3n - 2$ for $n \ge 20$,
+\[
+\mathbb{E}\bigl[\mathrm{tr}(A(V)^2)\bigr] \le 2n + \frac{2n^2 + n}{2n - 1} \le 3n + 2.
+\]
+
+\emph{Deduction of the first-moment lower bound.} By Lemma~\ref{lem:ky-fan}, for every $V \in \mathrm{SO}(2n)$ and every $P \in \mathcal{P}_{2n,q}$, $\|P M(V)\|_F^2 \ge \mathrm{tr}\,A(V) - \sqrt{p\,\mathrm{tr}(A(V)^2)}$. Taking the infimum over $P$ gives
+\[
+f(V)^2 \ge \mathrm{tr}\,A(V) - \sqrt{p\,\mathrm{tr}\bigl(A(V)^2\bigr)}.
+\]
+
+Integrating over $\mathrm{SO}(2n)$ and applying Cauchy--Schwarz ($\mathbb{E}[\sqrt{Z}] \le \sqrt{\mathbb{E}[Z]}$ for $Z \ge 0$) yields
+\[
+\mathbb{E}[f^2] \ge \mathbb{E}[\mathrm{tr}\,A] - \sqrt{p\,\mathbb{E}\bigl[\mathrm{tr}(A^2)\bigr]} \ge 2n - \sqrt{\frac{11}{10} n (3n + 2)}.
+\]
+
+For every $n \ge 20$, $\frac{11}{10} n (3n + 2) = \frac{33}{10} n^2 + \frac{11}{5} n \le \frac{341}{100} n^2 < \frac{225}{64} n^2 = \bigl(\frac{15}{8} n\bigr)^2$, so $\mathbb{E}[f^2] \ge 2n - \frac{15}{8} n = \frac{n}{8}$. Finally, by Lemma~\ref{lem:wwf-props}(1)--(2), $0 \le f(V) \le 2\sqrt{n}$ everywhere on $\mathrm{SO}(2n)$, whence $f(V)^2 \le 2\sqrt{n}\,f(V)$ pointwise and
+\[
+\mathbb{E}[f] \ge \frac{\mathbb{E}[f^2]}{2\sqrt{n}} \ge \frac{n/8}{2\sqrt{n}} = \frac{\sqrt{n}}{16}.
+\]
+\end{proof}
+
+\section{\texorpdfstring{Self-Contained Sub-Gaussian Haar Concentration on $\mathrm{SO}(m)$}{Self-Contained Sub-Gaussian Haar Concentration on SO(m)}}\label{sec:conc}
+
+Throughout this section let $m \ge 4$ and write $\mu = \mu_m$ for the normalized Haar measure on $\mathrm{SO}(m)$. The goal is to establish the following concentration inequality entirely from first principles.
+
+\begin{theorem}\label{thm:haar-conc}
+Let $m \ge 4$ and $L > 0$. If $f : \mathrm{SO}(m) \to \mathbb{R}$ satisfies
+\[
+|f(V_1) - f(V_2)| \le L\|V_1 - V_2\|_F \qquad \text{for all } V_1, V_2 \in \mathrm{SO}(m),
+\]
+then for every $t \ge 0$,
+\[
+\mu\Bigl\{V \in \mathrm{SO}(m) : f(V) \le \int_{\mathrm{SO}(m)} f(U)\,d\mu(U) - t\Bigr\} \le \exp\Bigl(-\frac{(m - 2)t^2}{8 L^2}\Bigr).
+\]
+\end{theorem}
+
+\subsection{Left-invariant gradients, Givens factorizations, and inverse-Cayley curves}\label{subsec:grad}
+
+Write $\mathfrak{so}(m) = \{X \in M_m(\mathbb{R}) : X^{\mathsf{T}} = -X\}$. We say that $g : \mathrm{SO}(m) \to \mathbb{R}$ has \emph{left-invariant gradient} $D : \mathrm{SO}(m) \to M_m(\mathbb{R})$ (\leandecl{HasSOGrad}{2319}) if $g$ and $D$ are continuous, $D(V) \in \mathfrak{so}(m)$ for every $V \in \mathrm{SO}(m)$, and for every curve $\gamma : \mathbb{R} \to \mathrm{SO}(m)$, every $t_0 \in \mathbb{R}$, and every $X \in \mathfrak{so}(m)$ such that $\frac{d}{dt}\big|_{t=t_0} \gamma(t)_{ij} = (X \gamma(t_0))_{ij}$ for all $i, j$, one has
+\[
+\frac{d}{dt}\Big|_{t=t_0} g(\gamma(t)) = \langle D(\gamma(t_0)), X\rangle_F.
+\]
+
+This predicate is closed under subtracting constants (\leandecl{hasSOGrad\lu{}sub\lu{}const}{2329}) and under finite sums (\leandecl{hasSOGrad\lu{}finset\lu{}sum}{2335}).
+
+Two explicit families of curves in $\mathrm{SO}(m)$ furnish all calculus needed on $\mathrm{SO}(m)$ without invoking the matrix exponential:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item \textbf{Givens one-parameter subgroups.} For distinct $i \ne j$ in $\{0, \dots, m - 1\}$, let $E_{ij}^{\mathrm{sk}} \in \mathfrak{so}(m)$ (\leandecl{skewGen}{2354}) have entry $-1$ at $(i, j)$, $+1$ at $(j, i)$, and $0$ elsewhere, so $\|E_{ij}^{\mathrm{sk}}\|_F^2 = 2$ (\leandecl{frobNormSq\lu{}skewGen}{2361}), and let $R_{ij}(\theta) \in \mathrm{SO}(m)$ (\leandecl{givensMat}{2384}, \leandecl{givensSO}{2461}) equal $\cos\theta$ at $(i, i)$ and $(j, j)$, $-\sin\theta$ at $(i, j)$, $+\sin\theta$ at $(j, i)$, and agree with $I_m$ elsewhere. Then $R_{ij}(0) = I_m$, $R_{ij}(\theta)^{\mathsf{T}} = R_{ij}(-\theta)$, $R_{ij}(\theta_1 + \theta_2) = R_{ij}(\theta_1) R_{ij}(\theta_2)$, and $\frac{d}{d\theta} R_{ij}(\theta) = E_{ij}^{\mathrm{sk}} R_{ij}(\theta)$ (\leandecl{hasDerivAt\lu{}givensMat}{2464}). By the fundamental theorem of calculus and Cauchy--Schwarz, if $g$ has left-invariant gradient $D$ with $\|D(V)\|_F \le K$ everywhere, then (\leandecl{abs\lu{}sub\lu{}givensSO\lu{}le}{2514})
+\[
+\bigl|g(R_{ij}(\theta) V) - g(V)\bigr| = \Bigl|\int_0^\theta \bigl\langle D(R_{ij}(t) V), E_{ij}^{\mathrm{sk}}\bigr\rangle_F\,dt\Bigr| \le \sqrt{2}\,K |\theta|.
+\]
+Moreover, every $V \in \mathrm{SO}(m)$ can be reduced to $I_m$ by successive left Givens eliminations using at most $\binom{m}{2} \le m^2$ rotations of angles in $[-\pi, \pi]$ (at the final $1 \times 1$ corner, $\det = 1$ forces the remaining diagonal entry to be $+1$), yielding the global oscillation bound $|g(V) - g(I_m)| \le \sqrt{2}\,\pi m^2 K$ (\leandecl{abs\lu{}sub\lu{}one\lu{}le\lu{}of\lu{}hasSOGrad}{2575}). If additionally $\int_{\mathrm{SO}(m)} g\,d\mu = 0$, then $|g(V)| \le 2\sqrt{2}\,\pi m^2 K$ for all $V \in \mathrm{SO}(m)$ (\leandecl{abs\lu{}le\lu{}of\lu{}hasSOGrad\lu{}mean\lu{}zero}{2834}), which ensures uniform convergence of the Poisson series below.
+  \item \textbf{Cayley tangent curves.} For any $X \in \mathfrak{so}(m)$ and $V \in \mathrm{SO}(m)$, the matrix $I_m - \frac{t}{2} X$ is invertible for all $t \in \mathbb{R}$ (since $\langle v, (I_m - \frac{t}{2} X) v\rangle = \|v\|_2^2$), and the Cayley curve
+\[
+\gamma(t) = \Bigl(I_m - \frac{t}{2} X\Bigr)^{-1}\Bigl(I_m + \frac{t}{2} X\Bigr) V
+\]
+lies in $\mathrm{SO}(m)$ for all $t \in \mathbb{R}$, satisfies $\gamma(0) = V$ and $\gamma'(0) = X V$, and obeys a uniform difference-quotient bound $\sup_{0 < |t| < \delta} |t|^{-1} |\gamma(t)_{ij} - V_{ij}| \le C(X)$ near $0$ (\leandecl{exists\lu{}cayley\lu{}curve}{2867}). This provides both arbitrary tangent directions in $\mathfrak{so}(m)$ and elementary dominated-convergence bounds for differentiating integrals over $\mathrm{SO}(m)$.
+\end{enumerate}
+
+\subsection{The random planar-rotation Markov operator and gradient contraction}\label{subsec:markov}
+
+Fix $\theta \in \mathbb{R}$ and write $R_\theta = R_{01}(\theta) \in \mathrm{SO}(m)$. Define the conjugate rotation map $u_\theta : \mathrm{SO}(m) \to \mathrm{SO}(m)$ and the Markov operator $P_\theta$ (\leandecl{uRot}{2984}, \leandecl{markovRot}{2989}) by
+\[
+u_\theta(A) = A R_\theta A^{-1}, \qquad (P_\theta g)(V) = \int_{\mathrm{SO}(m)} g\bigl(u_\theta(A) V\bigr)\,d\mu(A).
+\]
+
+By Fubini's theorem and left invariance of $\mu$, $P_\theta$ preserves Haar expectations: $\int P_\theta g\,d\mu = \int g\,d\mu$ (\leandecl{markovRot\lu{}mean}{2993}). Moreover, $P_\theta$ is reversible with respect to $\mu$:
+
+\begin{lemma}\label{lem:urot-swap}
+For $m \ge 4$, $\theta \in \mathbb{R}$, and any continuous $F : \mathrm{SO}(m) \times \mathrm{SO}(m) \to \mathbb{R}$,
+\[
+\int_{\mathrm{SO}(m)} \int_{\mathrm{SO}(m)} F\bigl(V, u_\theta(A) V\bigr)\,d\mu(A)\,d\mu(V) = \int_{\mathrm{SO}(m)} \int_{\mathrm{SO}(m)} F\bigl(u_\theta(A) V, V\bigr)\,d\mu(A)\,d\mu(V).
+\]
+\end{lemma}
+
+\begin{proof}
+Formalized as \leandecl{integral\lu{}uRot\lu{}swap}{3010}. Because $m \ge 4$, the double sign-flip matrix $S = D_{1,2} = \mathrm{diag}(1, -1, -1, 1, \dots, 1)$ lies in $\mathrm{SO}(m)$ and conjugates $R_\theta$ to its inverse: $S R_\theta S^{-1} = R_{-\theta} = R_\theta^{-1}$, so $u_\theta(A S) = u_\theta(A)^{-1}$. For fixed $A$, change variables $V \mapsto u_\theta(A)^{-1} V$ in the $V$-integral (by left invariance), interchange the integrals by Fubini's theorem, and then change variables $A \mapsto A S$ in the $A$-integral (by right invariance).
+\end{proof}
+
+The key algebraic ingredient in the gradient contraction of $P_\theta$ is a direct commutator calculation for $R_\theta$: for every $Y \in \mathfrak{so}(m)$, decomposing $Y$ into the $(0, 1)$-block (which commutes with $R_\theta$), the complementary $\{2, \dots, m - 1\}^2$-block (which also commutes with $R_\theta$), and the $2 \times (m - 2)$ off-diagonal border entries gives (\leandecl{frobNormSq\lu{}comm\lu{}givens01}{3108})
+\[
+\|Y R_\theta - R_\theta Y\|_F^2 = 2(1 - \cos\theta) \sum_{\substack{k \ge 2}} \bigl(Y_{0k}^2 + Y_{1k}^2 + Y_{k0}^2 + Y_{k1}^2\bigr) = 4(1 - \cos\theta) \sum_{k=2}^{m-1} \bigl(Y_{0k}^2 + Y_{1k}^2\bigr).
+\]
+
+\begin{proposition}\label{prop:grad-contr}
+Let $m \ge 4$ and $\theta \in (0, \pi)$. Suppose $g : \mathrm{SO}(m) \to \mathbb{R}$ has left-invariant gradient $D$ satisfying $\|D(V)\|_F \le K$ for all $V \in \mathrm{SO}(m)$ (with $K \ge 0$). Then $P_\theta g$ has a left-invariant gradient $D'$ satisfying, for all $V \in \mathrm{SO}(m)$,
+\[
+\|D'(V)\|_F \le r_\theta K, \qquad r_\theta = 1 - \frac{m - 2}{m(m - 1)}(1 - \cos\theta).
+\]
+\end{proposition}
+
+\begin{proof}
+Formalized as \leandecl{hasSOGrad\lu{}markovRot}{3263}. Define the skew-symmetric midpoint kernel
+\[
+\mathcal{K}(V, A) = \frac{1}{2}\Bigl(D\bigl(u_\theta(A) V\bigr) + u_\theta(A)^{\mathsf{T}} D\bigl(u_\theta(A) V\bigr) u_\theta(A)\Bigr)
+\]
+and set $D'(V)_{ij} = \int_{\mathrm{SO}(m)} \mathcal{K}(V, A)_{ij}\,d\mu(A)$. Continuity of $P_\theta g$ and $D'$ follows from compactness of $\mathrm{SO}(m)$ (\leandecl{continuous\lu{}integral\lu{}haarSO}{3238}), and $D'(V) \in \mathfrak{so}(m)$ is immediate.
+
+\emph{Step 1: Verification of the gradient identity.} Let $\gamma : \mathbb{R} \to \mathrm{SO}(m)$ have derivative $\gamma'(t_0) = X \gamma(t_0)$ with $X \in \mathfrak{so}(m)$; write $V_0 = \gamma(t_0)$. First, for each fixed $A$, the curve $t \mapsto u_\theta(A) \gamma(t)$ has derivative $\bigl(u_\theta(A) X u_\theta(A)^{\mathsf{T}}\bigr)\bigl(u_\theta(A) V_0\bigr)$, so differentiating under the integral sign (justified by dominated convergence via the local Lipschitz bound on $\gamma$ and uniform boundedness of $D$) yields
+\[
+\frac{d}{dt}\Big|_{t=t_0} (P_\theta g)(\gamma(t)) = \int_{\mathrm{SO}(m)} \bigl\langle u_\theta(A)^{\mathsf{T}} D(u_\theta(A) V_0) u_\theta(A),\, X\bigr\rangle_F\,d\mu(A).
+\]
+
+On the other hand, we may couple the random conjugate $u_\theta(A)$ along $\gamma(t)$ by replacing $A$ with $\gamma(t) V_0^{\mathsf{T}} A \in \mathrm{SO}(m)$: by left invariance of $\mu$ for each fixed $t$,
+\[
+(P_\theta g)(\gamma(t)) = \int_{\mathrm{SO}(m)} g\bigl(\gamma(t) V_0^{\mathsf{T}} u_\theta(A) V_0\bigr)\,d\mu(A),
+\]
+and the curve $t \mapsto \gamma(t) V_0^{\mathsf{T}} u_\theta(A) V_0$ has velocity $X\bigl(u_\theta(A) V_0\bigr)$ at $t = t_0$, giving
+\[
+\frac{d}{dt}\Big|_{t=t_0} (P_\theta g)(\gamma(t)) = \int_{\mathrm{SO}(m)} \bigl\langle D(u_\theta(A) V_0),\, X\bigr\rangle_F\,d\mu(A).
+\]
+
+Averaging the two representations gives $\frac{d}{dt}\big|_{t=t_0} (P_\theta g)(\gamma(t)) = \langle D'(V_0), X\rangle_F$.
+
+\emph{Step 2: Contraction estimate.} Fix $V \in \mathrm{SO}(m)$ and let $X \in \mathfrak{so}(m)$ with $\|X\|_F = 1$. By cyclicity and orthogonality of $u_\theta(A)$,
+\[
+\langle \mathcal{K}(V, A), X\rangle_F = \bigl\langle D(u_\theta(A) V),\, \tfrac{1}{2}\bigl(X + u_\theta(A) X u_\theta(A)^{\mathsf{T}}\bigr)\bigr\rangle_F \le K \cdot \frac{1}{2}\bigl\|X + u_\theta(A) X u_\theta(A)^{\mathsf{T}}\bigr\|_F.
+\]
+
+Set $Y(A) = A^{\mathsf{T}} X A \in \mathfrak{so}(m)$. By the parallelogram identity and orthogonal invariance of $\|\cdot\|_F$,
+\[
+\frac{1}{4}\bigl\|X + u_\theta(A) X u_\theta(A)^{\mathsf{T}}\bigr\|_F^2 = \|X\|_F^2 - \frac{1}{4}\|Y(A) R_\theta - R_\theta Y(A)\|_F^2 = 1 - (1 - \cos\theta) \sum_{k=2}^{m-1} \bigl(Y(A)_{0k}^2 + Y(A)_{1k}^2\bigr).
+\]
+
+Using Cauchy--Schwarz over $\mu$, integrating the $2(m - 2)$ terms via Lemma~\ref{lem:skew-var} (each equal to $\|X\|_F^2 / (m(m - 1)) = 1 / (m(m - 1))$), and applying $\sqrt{1 - z} \le 1 - z/2$ (valid for all $z \le 1$; here $0 < \frac{2(m-2)}{m(m-1)}(1 - \cos\theta) < 1$ because $m \ge 4$ and $\theta \in (0, \pi)$), we obtain
+\[
+\begin{aligned}
+\langle D'(V), X\rangle_F
+&\le K \sqrt{1 - \frac{2(m - 2)}{m(m - 1)}(1 - \cos\theta)} \\
+&\le K \Bigl(1 - \frac{m - 2}{m(m - 1)}(1 - \cos\theta)\Bigr) = r_\theta K.
+\end{aligned}
+\]
+
+Taking $X = D'(V) / \|D'(V)\|_F$ when $D'(V) \ne 0$ (and noting $r_\theta K \ge 0$ when $D'(V) = 0$) gives $\|D'(V)\|_F \le r_\theta K$.
+\end{proof}
+
+\subsection{Weighted Dirichlet bound, Poisson sums, and the moment generating function}\label{subsec:poisson}
+
+To estimate the single-step increment of the random walk $V \mapsto u_\theta(A) V$ against an exponential weight $e^{s g_0(V)}$, we control its square by the path integral along the conjugate Givens arc $t \mapsto u_t(A) V$ for $t \in [0, \theta]$.
+
+\begin{lemma}\label{lem:dirichlet}
+Let $m \ge 4$, $L > 0$, $K \ge 0$, $s \ge 0$, and $\theta > 0$. Suppose $g_0, h : \mathrm{SO}(m) \to \mathbb{R}$ have left-invariant gradients $D_0, D_h$ satisfying $\|D_0(V)\|_F \le L$ and $\|D_h(V)\|_F \le K$ for all $V \in \mathrm{SO}(m)$. Then
+\[
+\int_{\mathrm{SO}(m)} \int_{\mathrm{SO}(m)} \bigl(h(u_\theta(A) V) - h(V)\bigr)^2 e^{s g_0(V)}\,d\mu(A)\,d\mu(V) \le \frac{4\theta^2 e^{\sqrt{2}\,s L \theta}}{m(m - 1)}\,K^2 \int_{\mathrm{SO}(m)} e^{s g_0(V)}\,d\mu(V).
+\]
+\end{lemma}
+
+\begin{proof}
+Formalized as \leandecl{dirichlet\lu{}uRot\lu{}le}{4414}. For fixed $A, V \in \mathrm{SO}(m)$, the curve $t \mapsto u_t(A) V$ has derivative $\bigl(A E_{01}^{\mathrm{sk}} A^{\mathsf{T}}\bigr)(u_t(A) V)$. By the fundamental theorem of calculus and Cauchy--Schwarz on $[0, \theta]$ (\leandecl{dirichlet\lu{}uRot\lu{}slice\lu{}le}{4198}),
+\[
+\bigl(h(u_\theta(A) V) - h(V)\bigr)^2 = \Bigl(\int_0^\theta \bigl\langle D_h(u_t(A) V),\, A E_{01}^{\mathrm{sk}} A^{\mathsf{T}}\bigr\rangle_F\,dt\Bigr)^2 \le \theta \int_0^\theta \bigl\langle A^{\mathsf{T}} D_h(u_t(A) V) A,\, E_{01}^{\mathrm{sk}}\bigr\rangle_F^2\,dt.
+\]
+
+Since $\langle Y, E_{01}^{\mathrm{sk}}\rangle_F = -2 Y_{01}$ for $Y \in \mathfrak{so}(m)$, the integrand equals $4\bigl((A^{\mathsf{T}} D_h(u_t(A) V) A)_{01}\bigr)^2$. Furthermore, for every $t \in [0, \theta]$, writing $u_t(A) V = A R_{01}(t)(A^{-1} V)$ gives $|g_0(V) - g_0(u_t(A) V)| \le \sqrt{2}\,L t \le \sqrt{2}\,L \theta$, so $e^{s g_0(V)} \le e^{\sqrt{2}\,s L \theta} e^{s g_0(u_t(A) V)}$. Multiplying, integrating over $(V, A) \in \mathrm{SO}(m)^2$ and interchanging the interval integral (\leandecl{haarSO\lu{}double\lu{}integral\lu{}le\lu{}of\lu{}interval}{4365}), then substituting $W = u_t(A) V$ in the inner $V$-integral by left invariance, we find that for each $t \in [0, \theta]$,
+\[
+\begin{aligned}
+&\int_{\mathrm{SO}(m)} \int_{\mathrm{SO}(m)} 4\bigl((A^{\mathsf{T}} D_h(u_t(A) V) A)_{01}\bigr)^2 e^{s g_0(u_t(A) V)}\,d\mu(V)\,d\mu(A) \\
+&\qquad= 4 \int_{\mathrm{SO}(m)} e^{s g_0(W)} \Bigl(\int_{\mathrm{SO}(m)} \bigl((A^{\mathsf{T}} D_h(W) A)_{01}\bigr)^2\,d\mu(A)\Bigr)\,d\mu(W) \\
+&\qquad= \frac{4}{m(m - 1)} \int_{\mathrm{SO}(m)} \|D_h(W)\|_F^2\,e^{s g_0(W)}\,d\mu(W) \\
+&\qquad\le \frac{4 K^2}{m(m - 1)} \int_{\mathrm{SO}(m)} e^{s g_0(W)}\,d\mu(W),
+\end{aligned}
+\]
+where the second equality uses Lemma~\ref{lem:skew-var}. Integrating $t$ over $[0, \theta]$ and multiplying by $\theta e^{\sqrt{2}\,s L \theta}$ gives the claim.
+\end{proof}
+
+\begin{proposition}\label{prop:mgf}
+Let $m \ge 4$ and $L > 0$. Suppose $g_0 : \mathrm{SO}(m) \to \mathbb{R}$ has mean $\int_{\mathrm{SO}(m)} g_0\,d\mu = 0$ and has a left-invariant gradient $D_0$ with $\|D_0(V)\|_F \le L$ for all $V \in \mathrm{SO}(m)$. Then for every $\lambda \ge 0$,
+\[
+\int_{\mathrm{SO}(m)} e^{\lambda g_0(V)}\,d\mu(V) \le \exp\Bigl(\frac{2 L^2}{m - 2}\,\lambda^2\Bigr).
+\]
+\end{proposition}
+
+\begin{proof}
+Formalized as \leandecl{mgf\lu{}le\lu{}of\lu{}hasSOGrad}{4961}. Set $M(s) = \int_{\mathrm{SO}(m)} e^{s g_0(V)}\,d\mu(V) > 0$. Since $g_0$ is bounded and continuous on $\mathrm{SO}(m)$, differentiation under the integral sign gives $M'(s) = \int_{\mathrm{SO}(m)} g_0(V) e^{s g_0(V)}\,d\mu(V)$ for all $s \in \mathbb{R}$. Fix $s \ge 0$ and $\theta \in (0, \pi)$, and consider the truncated Poisson sum
+\[
+G_N = \sum_{k=0}^{N-1} P_\theta^k g_0 \qquad (N \ge 1),
+\]
+which satisfies $(I - P_\theta) G_N = g_0 - P_\theta^N g_0$ by telescoping. By iterating Proposition~\ref{prop:grad-contr}, each $P_\theta^k g_0$ has mean $0$ and admits a left-invariant gradient of Frobenius norm at most $r_\theta^k L$ with $r_\theta = 1 - t_\theta \in (0, 1)$, where $t_\theta = \frac{m - 2}{m(m - 1)}(1 - \cos\theta) > 0$. Hence $G_N$ has a left-invariant gradient of norm at most
+\[
+K_\theta = L \sum_{k=0}^{\infty} r_\theta^k = \frac{L}{1 - r_\theta} = \frac{L}{t_\theta},
+\]
+while $\|P_\theta^N g_0\|_\infty \le 2\sqrt{2}\,\pi m^2 L r_\theta^N \to 0$ as $N \to \infty$.
+
+Writing $M'(s) = \int \bigl((I - P_\theta) G_N\bigr)(V) e^{s g_0(V)}\,d\mu(V) + \int (P_\theta^N g_0)(V) e^{s g_0(V)}\,d\mu(V)$, we symmetrize the main term via Lemma~\ref{lem:urot-swap} (\leandecl{poisson\lu{}main\lu{}term\lu{}le}{4637}):
+\begin{align*}
+&\int_{\mathrm{SO}(m)} \bigl((I - P_\theta) G_N\bigr)(V) e^{s g_0(V)}\,d\mu(V) \\
+&\qquad= \frac{1}{2} \iint \bigl(G_N(V) - G_N(u_\theta(A) V)\bigr)\bigl(e^{s g_0(V)} - e^{s g_0(u_\theta(A) V)}\bigr)\,d\mu(A)\,d\mu(V).
+\end{align*}
+
+Using the elementary mean-value inequality $|e^a - e^b| \le \frac{1}{2}|a - b|(e^a + e^b)$ (\leandecl{abs\lu{}exp\lu{}sub\lu{}le\lu{}half}{4139}, from $e^u$ convex on $[b, a]$), symmetry under Lemma~\ref{lem:urot-swap} again to combine the $e^{s g_0(V)}$ and $e^{s g_0(u_\theta(A) V)}$ terms, and the weighted AM--GM inequality $|u v| \le \frac{t_\theta}{2 K_\theta} u^2 + \frac{K_\theta}{2 t_\theta} v^2$ (note that $K_\theta = L / t_\theta$), we obtain
+\[
+\begin{aligned}
+&\int \bigl((I - P_\theta) G_N\bigr)(V) e^{s g_0(V)}\,d\mu(V) \\
+&\qquad\le \frac{s}{2} \iint \bigl|G_N(u_\theta(A) V) - G_N(V)\bigr|\,\bigl|g_0(u_\theta(A) V) - g_0(V)\bigr|\,e^{s g_0(V)}\,d\mu(A)\,d\mu(V) \\
+&\qquad\le \frac{s}{4}\Bigl(\frac{t_\theta}{L} \mathcal{E}(G_N) + \frac{L}{t_\theta} \mathcal{E}(g_0)\Bigr),
+\end{aligned}
+\]
+where $\mathcal{E}(h)$ denotes the left-hand side of Lemma~\ref{lem:dirichlet}. Applying Lemma~\ref{lem:dirichlet} with $K = L / t_\theta$ for $G_N$ and $K = L$ for $g_0$ gives
+\[
+\frac{s}{4}\Bigl(\frac{t_\theta}{L} \mathcal{E}(G_N) + \frac{L}{t_\theta} \mathcal{E}(g_0)\Bigr) \le \frac{s}{2} \cdot \frac{4\theta^2 e^{\sqrt{2}\,s L \theta}}{m(m - 1)} \cdot \frac{L^2}{t_\theta}\,M(s) = \frac{2 L^2}{m - 2} \cdot \frac{\theta^2}{1 - \cos\theta}\,e^{\sqrt{2}\,s L \theta}\,s M(s).
+\]
+
+First let $N \to \infty$, so $\int (P_\theta^N g_0) e^{s g_0}\,d\mu \to 0$, and then pass to the limit along $\theta_k = (k + 2)^{-1} \to 0^+$. Because $\lim_{\theta \to 0^+} \theta^2 / (1 - \cos\theta) = 2$ and $\lim_{\theta \to 0^+} e^{\sqrt{2}\,s L \theta} = 1$, this yields
+\[
+M'(s) \le \frac{4 L^2}{m - 2}\,s M(s) \qquad \text{for all } s \ge 0.
+\]
+
+Setting $c = \frac{2 L^2}{m - 2}$, the function $\Phi(s) = M(s) e^{-c s^2}$ therefore satisfies $\Phi'(s) = (M'(s) - 2 c s M(s)) e^{-c s^2} \le 0$ on $[0, \infty)$, so $\Phi(\lambda) \le \Phi(0) = M(0) = 1$, that is, $M(\lambda) \le e^{c \lambda^2}$.
+\end{proof}
+
+\subsection{\texorpdfstring{Exponential Frobenius smoothing and proof of Theorem~\ref{thm:haar-conc}}{Exponential Frobenius smoothing and proof of Theorem 4.1}}\label{subsec:smooth}
+
+\begin{proof}[Proof of Theorem~\ref{thm:haar-conc}]
+Put $h = -f$, which is also Frobenius $L$-Lipschitz. For each $\beta > 0$, define the normalizing constant and smoothed function
+\[
+Z_\beta = \int_{\mathrm{SO}(m)} e^{2\beta \langle U, I_m\rangle_F}\,d\mu(U) > 0, \qquad h_\beta(V) = \frac{1}{Z_\beta} \int_{\mathrm{SO}(m)} h(W)\,e^{2\beta \langle W, V\rangle_F}\,d\mu(W).
+\]
+
+By right invariance of $\mu$ under $W = U V$ (noting $\langle U V, V\rangle_F = \langle U, I_m\rangle_F$), we have both $\int e^{2\beta \langle W, V\rangle_F}\,d\mu(W) = Z_\beta$ and the representation
+\[
+h_\beta(V) = \frac{1}{Z_\beta} \int_{\mathrm{SO}(m)} h(U V)\,e^{2\beta \langle U, I_m\rangle_F}\,d\mu(U).
+\]
+
+Three properties follow immediately:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item \emph{Smooth gradient.} From the first formula, differentiating under the integral sign along any curve $\gamma(t) \in \mathrm{SO}(m)$ with $\gamma'(t_0) = X \gamma(t_0)$ ($X \in \mathfrak{so}(m)$) shows that $h_\beta$ has left-invariant gradient
+\[
+D_\beta(V) = \frac{\beta}{Z_\beta} \int_{\mathrm{SO}(m)} h(W)\,e^{2\beta \langle W, V\rangle_F}\bigl(W V^{\mathsf{T}} - V W^{\mathsf{T}}\bigr)\,d\mu(W) \in \mathfrak{so}(m).
+\]
+  \item \emph{Preservation of the Lipschitz constant.} From the second formula and left-multiplication invariance $\|U V_1 - U V_2\|_F = \|V_1 - V_2\|_F$,
+\[
+|h_\beta(V_1) - h_\beta(V_2)| \le \frac{1}{Z_\beta} \int_{\mathrm{SO}(m)} L\|V_1 - V_2\|_F\,e^{2\beta \langle U, I_m\rangle_F}\,d\mu(U) = L\|V_1 - V_2\|_F.
+\]
+Evaluating along a Cayley curve $\gamma(t)$ with $\gamma(0) = V$ and $\gamma'(0) = X V$ gives $|\langle D_\beta(V), X\rangle_F| \le L\|X V\|_F = L\|X\|_F$ for all $X \in \mathfrak{so}(m)$, hence $\|D_\beta(V)\|_F \le L$ everywhere.
+  \item \emph{Uniform convergence as $\beta \to \infty$.} Since $\|U - I_m\|_F^2 = 2m - 2\langle U, I_m\rangle_F$, we have $2\beta\langle U, I_m\rangle_F = \beta(2m - \|U - I_m\|_F^2)$. Given $\varepsilon > 0$, set $\delta = \varepsilon / (2L) > 0$. The open Frobenius ball $\mathcal{B} = \{U \in \mathrm{SO}(m) : \|U - I_m\|_F < \delta/2\}$ is nonempty (containing $I_m$), so its Haar measure $p = \mu(\mathcal{B})$ is strictly positive (by compactness, finitely many left translates cover $\mathrm{SO}(m)$), giving $Z_\beta \ge p\,e^{\beta(2m - \delta^2/4)}$. Splitting the integral for $h_\beta(V) - h(V)$ into $\|U - I_m\|_F < \delta$ (where $|h(U V) - h(V)| \le L\delta = \varepsilon/2$) and $\|U - I_m\|_F \ge \delta$ (where $|h(U V) - h(V)| \le 2 L \sqrt{m}$ since $\|U - I_m\|_F \le 2\sqrt{m}$, while $e^{2\beta\langle U, I_m\rangle_F} \le e^{\beta(2m - \delta^2)}$) gives
+\[
+|h_\beta(V) - h(V)| \le \frac{\varepsilon}{2} + \frac{2 L \sqrt{m} + 1}{p}\,e^{-3\beta\delta^2 / 4} \le \varepsilon
+\]
+uniformly in $V \in \mathrm{SO}(m)$ for sufficiently large $\beta$.
+\end{enumerate}
+
+Setting $g_\beta(V) = h_\beta(V) - \int h_\beta\,d\mu$ and $h_0(V) = h(V) - \int h\,d\mu$, Proposition~\ref{prop:mgf} applies to $g_\beta$ for every $\beta > 0$, and since $|h_0(V) - g_\beta(V)| \le 2\varepsilon$ uniformly we obtain $\int e^{\lambda h_0}\,d\mu \le e^{2\lambda\varepsilon} \exp\bigl(\frac{2 L^2}{m - 2}\lambda^2\bigr)$ for every $\lambda \ge 0$ and every $\varepsilon > 0$. Letting $\varepsilon = (k + 1)^{-1} \to 0^+$ yields $\int e^{\lambda h_0}\,d\mu \le \exp\bigl(\frac{2 L^2}{m - 2}\lambda^2\bigr)$. Finally, on $E = \{V \in \mathrm{SO}(m) : f(V) \le \mathbb{E}[f] - t\} = \{V : h_0(V) \ge t\}$, Markov's inequality with $\lambda = \frac{(m - 2)t}{4 L^2} \ge 0$ gives
+\[
+\mu(E) \le e^{-\lambda t} \int_{\mathrm{SO}(m)} e^{\lambda h_0(V)}\,d\mu(V) \le \exp\Bigl(-\lambda t + \frac{2 L^2}{m - 2}\lambda^2\Bigr) = \exp\Bigl(-\frac{(m - 2)t^2}{8 L^2}\Bigr).
+\]
+\end{proof}
+
+\section{Maurey's Empirical Covering Bound and Finite-Dimensional Width Gaps}\label{sec:maurey}
+
+\subsection{\texorpdfstring{Maurey's empirical Frobenius net for the columnwise $\ell^1$-ball}{Maurey's empirical Frobenius net for the columnwise l1-ball}}\label{subsec:net}
+
+We formalize the matrix version of Maurey's empirical method (Carl \cite{Carl85}, Pisier \cite{Pisier89}, Carl and Stephani \cite{CarlStephani90}) directly over finite product spaces, avoiding any external probabilistic machinery.
+
+\begin{lemma}\label{lem:maurey}
+Let $m \in \mathbb{N}$, $k \ge 1$, and $\delta \ge 0$. There exists a finite subset $\mathcal{N} \subseteq M_m(\mathbb{R})$ with
+\[
+|\mathcal{N}| \le (2m + 1)^{m k}
+\]
+such that for every $J \in M_m(\mathbb{R})$ satisfying $\sum_{i=0}^{m-1} |J_{ij}| \le \delta$ for all $j \in \{0, \dots, m - 1\}$, there exists $J_0 \in \mathcal{N}$ with
+\[
+\|J - J_0\|_F^2 \le \frac{m\,\delta^2}{k}.
+\]
+\end{lemma}
+
+\begin{proof}
+Formalized as \leandecl{exists\lu{}maurey\lu{}frob\lu{}net}{6130}. When $\delta = 0$, take $\mathcal{N} = \{0\}$. Suppose $\delta > 0$, and consider the alphabet $A$ of cardinality $2m + 1$ consisting of the zero vector $0 \in \mathbb{R}^m$ together with the $2m$ signed scaled standard basis vectors $\pm \delta e_i$ ($0 \le i < m$). Let $\mathcal{C} \subseteq \mathbb{R}^m$ be the set of all empirical averages $k^{-1} \sum_{r=0}^{k-1} v(a_r)$ over tuples $(a_0, \dots, a_{k-1}) \in A^k$, so $|\mathcal{C}| \le (2m + 1)^k$, and let $\mathcal{N} \subseteq M_m(\mathbb{R})$ be the set of matrices whose $m$ columns each lie in $\mathcal{C}$, so $|\mathcal{N}| \le |\mathcal{C}|^m \le (2m + 1)^{mk}$.
+
+Fix a single column $u \in \mathbb{R}^m$ with $\|u\|_1 \le \delta$. Assign weights $p(a) \ge 0$ to $a \in A$ by setting $p(+\delta e_i) = |u_i| / \delta$ when $u_i \ge 0$ (and $0$ otherwise), $p(-\delta e_i) = |u_i| / \delta$ when $u_i < 0$ (and $0$ otherwise), and $p(0) = 1 - \|u\|_1 / \delta \ge 0$. Then $\sum_{a \in A} p(a) = 1$, $\sum_{a \in A} p(a) v(a) = u$, and $\sum_{a \in A} p(a) \|v(a)\|_2^2 = \delta \|u\|_1 \le \delta^2$, whence the single-draw variance satisfies
+\[
+\sum_{a \in A} p(a) \|v(a) - u\|_2^2 = \sum_{a \in A} p(a) \|v(a)\|_2^2 - \|u\|_2^2 \le \delta^2.
+\]
+
+Under the product weights $P(a_0, \dots, a_{k-1}) = \prod_{r=0}^{k-1} p(a_r)$ on $A^k$ (which sum to $1$), the centered summands $v(a_r) - u$ are pairwise orthogonal in expectation, giving
+\[
+\sum_{(a_0, \dots, a_{k-1}) \in A^k} P(a_0, \dots, a_{k-1}) \Bigl\|\frac{1}{k}\sum_{r=0}^{k-1} v(a_r) - u\Bigr\|_2^2 = \frac{1}{k^2} \sum_{r=0}^{k-1} \sum_{a \in A} p(a) \|v(a) - u\|_2^2 \le \frac{\delta^2}{k}.
+\]
+
+Consequently at least one tuple in $A^k$ yields $w \in \mathcal{C}$ with $\|u - w\|_2^2 \le \delta^2 / k$. Choosing such a vector $w_j \in \mathcal{C}$ independently for each column $J_{\bullet, j}$ defines $J_0 \in \mathcal{N}$ with $\|J - J_0\|_F^2 = \sum_{j=0}^{m-1} \|J_{\bullet,j} - w_j\|_2^2 \le m \delta^2 / k$.
+\end{proof}
+
+\subsection{\texorpdfstring{High-dimensional existence and proofs of Theorems~\ref{thm:fin-gap} and~\ref{thm:complexif}}{High-dimensional existence and proofs of Theorems 1.2 and 1.3}}\label{subsec:fin-proofs}
+
+\begin{theorem}\label{thm:gap-large}
+For every integer $n \ge 32{,}000{,}000$, there exists $A \in M_{2n}(\mathbb{R})$ such that $A^{\mathsf{T}} = -A$, $A^2 = -I_{2n}$, and
+\[
+\delta_{n + \lfloor n/10 \rfloor}(T_{A,\mathbb{R}}) \ge \frac{1}{16384}\sqrt{\frac{n}{\log(4n + 1)}}.
+\]
+\end{theorem}
+
+\begin{proof}
+Formalized as \leandecl{exists\lu{}skewOrth\lu{}matrix\lu{}gap\lu{}large}{6375}. Fix $n \ge 32{,}000{,}000$, and define
+\[
+\delta = \frac{1}{16384}\sqrt{\frac{n}{\log(4n + 1)}} > 0, \qquad k = \lfloor 2048\,\delta^2 \rfloor + 1 \ge 1, \qquad p = n + \lfloor n/10 \rfloor, \qquad q = 2n - p.
+\]
+
+Apply Lemma~\ref{lem:maurey} in dimension $m = 2n$ to obtain a finite net $\mathcal{N} \subseteq M_{2n}(\mathbb{R})$ with $|\mathcal{N}| \le (4n + 1)^{2nk}$ and approximation bound $\|J - J_0\|_F^2 \le 2n \delta^2 / k$ whenever $\max_j \|J_{\bullet,j}\|_1 \le \delta$. For each $J_0 \in \mathcal{N}$, let $W_{J_0} = (I_{2n} + J_0^{\mathsf{T}} J_0)^{-1/2}$ from Proposition~\ref{prop:wwf-exp} and consider the bad event
+\[
+\mathcal{B}(J_0) = \Bigl\{V \in \mathrm{SO}(2n) : f_{q, J_0, W_{J_0}}(V) \le \frac{\sqrt{n}}{32}\Bigr\}.
+\]
+
+Since $n \ge 20$ and $2n \ge 4$, Proposition~\ref{prop:wwf-exp} gives $\mathbb{E}[f_{q, J_0, W_{J_0}}] \ge \sqrt{n}/16$, Lemma~\ref{lem:wwf-props}(3) gives Lipschitz constant $L = 2$, and Theorem~\ref{thm:haar-conc} at $t = \sqrt{n}/32$ yields
+\[
+\mu\bigl(\mathcal{B}(J_0)\bigr) \le \exp\Bigl(-\frac{(2n - 2)(n / 1024)}{8 \cdot 4}\Bigr) = \exp\Bigl(-\frac{n(n - 1)}{16384}\Bigr).
+\]
+
+We check that $|\mathcal{N}| \exp\bigl(-n(n - 1)/16384\bigr) < 1$ for all $n \ge 32{,}000{,}000$. Using $k \le 2048\,\delta^2 + 1$ and $2048\,\delta^2 = \frac{2048}{16384^2} \frac{n}{\log(4n + 1)} = \frac{n}{131072\,\log(4n + 1)}$, we have
+\[
+2n k \log(4n + 1) \le 2n\bigl(2048\,\delta^2 \log(4n + 1) + \log(4n + 1)\bigr) = \frac{n^2}{65536} + 2n \log(4n + 1).
+\]
+
+Moreover, setting $r = (4n + 1)^{1/4} > 0$ gives $\log(4n + 1) = 4 \log r < 4 r$, and for $n \ge 32{,}000{,}000$ one checks directly that $(262144)^4 (4n + 1) \le n^4$ (since $262144^4 = 2^{72} < 4.73 \times 10^{21}$ while $n^3 / 4.0000001 \ge 8 \times 10^{21}$), whence $\log(4n + 1) \le n / 65536$. Therefore
+\[
+2n k \log(4n + 1) \le \frac{3 n^2}{65536} < \frac{n(n - 1)}{16384} = \frac{4 n(n - 1)}{65536},
+\]
+since $3 n^2 < 4 n(n - 1)$ holds as soon as $n > 4$. By the union bound,
+\[
+\mu\Bigl(\bigcup_{J_0 \in \mathcal{N}} \mathcal{B}(J_0)\Bigr) \le |\mathcal{N}| \exp\Bigl(-\frac{n(n - 1)}{16384}\Bigr) < 1 = \mu\bigl(\mathrm{SO}(2n)\bigr),
+\]
+so there exists $V_0 \in \mathrm{SO}(2n)$ such that $f_{q, J_0, W_{J_0}}(V_0) > \sqrt{n}/32$ for every $J_0 \in \mathcal{N}$.
+
+Set $A = U(V_0) = V_0 \Omega V_0^{\mathsf{T}}$; then $A^{\mathsf{T}} = -A$ and $A^2 = -I_{2n}$. Suppose toward a contradiction that there exist $\delta' \in (0, \delta)$ and a subspace $L \subseteq \ell^1_{2n}(\mathbb{R})$ with $\dim_{\mathbb{R}} L \le p$ and $T_{A,\mathbb{R}}(B_{\ell^1_{2n}}) \subseteq \delta' B_{\ell^1_{2n}} + L$. Applying this inclusion to each standard basis vector $e_j \in B_{\ell^1_{2n}}$ writes $A e_j = \delta' b_j + \ell_j$ with $\|b_j\|_1 \le 1$ and $\ell_j \in L$. Forming the matrices $J$ with columns $-\delta' b_j$ and $R$ with columns $\ell_j$, we obtain $U(V_0) + J = R$, $\mathrm{rank}(R) \le \dim_{\mathbb{R}} L \le p$, and $\|J_{\bullet,j}\|_1 = \delta' \|b_j\|_1 \le \delta' < \delta$ for every $j$. Pick $J_0 \in \mathcal{N}$ with $\|J - J_0\|_F^2 \le 2n \delta^2 / k$. By Lemma~\ref{lem:wwf-props}(4) and $k > 2048\,\delta^2$,
+\[
+\frac{n}{1024} = \Bigl(\frac{\sqrt{n}}{32}\Bigr)^2 < f_{q, J_0, W_{J_0}}(V_0)^2 \le \|J - J_0\|_F^2 \le \frac{2n\,\delta^2}{k} < \frac{2n\,\delta^2}{2048\,\delta^2} = \frac{n}{1024},
+\]
+a contradiction. Thus every $\delta' \in \mathcal{K}_p(T_{A,\mathbb{R}})$ satisfies $\delta' \ge \delta$, so $\delta_p(T_{A,\mathbb{R}}) \ge \delta$.
+\end{proof}
+
+To cover the finite regime $1 \le n < 32{,}000{,}000$ without gaps, a two-line deterministic estimate suffices.
+
+\begin{lemma}\label{lem:orth-half}
+For every $n \ge 1$ and every orthogonal matrix $A \in M_{2n}(\mathbb{R})$ ($A^{\mathsf{T}} A = I_{2n}$), one has $\delta_n(T_{A,\mathbb{R}}) \ge 1/2$.
+\end{lemma}
+
+\begin{proof}
+Formalized as \leandecl{kolmogorovWidth\lu{}orth\lu{}ge\lu{}half}{6598}. Given $\delta' \in \mathcal{K}_n(T_{A,\mathbb{R}})$, decompose $A = R - J$ as in the proof of Theorem~\ref{thm:gap-large} with $\mathrm{rank}(R) \le n$ and $\max_j \|J_{\bullet,j}\|_1 \le \delta'$. Choose a rank-$n$ orthogonal projection $P \in \mathcal{P}_{2n, n}$ with $P R = 0$. Using right orthogonal invariance $\|P A\|_F = \|P\|_F$, contractivity of $P$, and $\|\cdot\|_2 \le \|\cdot\|_1$ on each of the $2n$ columns of $J$,
+\[
+n = \mathrm{tr}\,P = \|P\|_F^2 = \|P A\|_F^2 = \|P J\|_F^2 \le \|J\|_F^2 = \sum_{j=0}^{2n-1} \|J_{\bullet,j}\|_2^2 \le \sum_{j=0}^{2n-1} \|J_{\bullet,j}\|_1^2 \le 2n(\delta')^2,
+\]
+whence $(\delta')^2 \ge 1/2 > 1/4$ and $\delta' \ge 1/2$.
+\end{proof}
+
+\begin{proof}[Proof of Theorems~\ref{thm:fin-gap} and~\ref{thm:complexif}]
+This combines \leandecl{exists\lu{}skewOrth\lu{}matrix\lu{}gap\lu{}all}{6682} with the two main theorems \leandecl{exists\lu{}l1\lu{}kolmogorovWidth\lu{}product\lu{}gap}{6909} and \leandecl{exists\lu{}l1\lu{}complexification\lu{}kolmogorovWidth\lu{}gap}{6928}. Set
+\[
+c_0 = \min\Bigl(\frac{1}{32768},\, \frac{1}{2}\sqrt{\frac{\log 2}{32{,}000{,}000}}\Bigr) > 0,
+\]
+and let $n \ge 1$. If $n \ge 32{,}000{,}000$, choose $A \in M_{2n}(\mathbb{R})$ from Theorem~\ref{thm:gap-large}. Since $4n + 1 \le (n + 1)^4$ for all $n \ge 1$, we have $\log(4n + 1) \le 4\log(n + 1)$, and hence by Lemma~\ref{lem:kw-basic}(1) and Theorem~\ref{thm:gap-large},
+\[
+\delta_n(T_{A,\mathbb{R}}) \ge \delta_{n + \lfloor n/10 \rfloor}(T_{A,\mathbb{R}}) \ge \frac{1}{16384}\sqrt{\frac{n}{\log(4n + 1)}} \ge \frac{1}{32768}\sqrt{\frac{n}{\log(n + 1)}} \ge c_0 \sqrt{\frac{n}{\log(n + 1)}}.
+\]
+
+If $1 \le n < 32{,}000{,}000$, take $A = \Omega$; then $A^{\mathsf{T}} = -A$, $A^2 = -I_{2n}$, $A^{\mathsf{T}} A = I_{2n}$, and $\log(n + 1) \ge \log 2$, so Lemma~\ref{lem:orth-half} gives
+\[
+\delta_n(T_{A,\mathbb{R}}) \ge \frac{1}{2} \ge \frac{1}{2}\sqrt{\frac{\log 2}{32{,}000{,}000}}\,\sqrt{\frac{n}{\log(n + 1)}} \ge c_0 \sqrt{\frac{n}{\log(n + 1)}}.
+\]
+
+In both cases $A^{\mathsf{T}} A = -A^2 = I_{2n}$, so $T = T_{A,\mathbb{R}}$ satisfies $T^2 = -I$, $\|T\| \le \sqrt{2n}$ by Lemma~\ref{lem:l1-norm}, and $\delta_{2n}(T \times T) \le 1$ by Proposition~\ref{prop:prod-le-one} (proving Theorem~\ref{thm:fin-gap}), while Proposition~\ref{prop:complex-le-one} gives $\delta_n(T_{A,\mathbb{C}}) \le 1$ (proving Theorem~\ref{thm:complexif}).
+\end{proof}
+
+\section{\texorpdfstring{A Single Compact Counterexample on $\ell^1(\mathbb{N}, \mathbb{R})$}{A Single Compact Counterexample on l1(N, R)}}\label{sec:compact}
+
+The oversampled index $n + \lfloor n/10 \rfloor$ in Theorem~\ref{thm:gap-large} is specifically tailored so that a single block-diagonal operator on $X = \ell^1(\mathbb{N}, \mathbb{R})$ can absorb the full dimension $M_k = \sum_{j < k} 2 n_j$ of all preceding blocks while simultaneously maintaining rapid geometric norm decay of the tail $\sum_{j > k}$.
+
+For integers $M \ge 0$ and $m \ge 0$, define the coordinate restriction and zero-extension operators (\leandecl{lpBlockProj}{6805}, \leandecl{lpBlockEmbed}{6825})
+\[
+P_{M,m} : \ell^1(\mathbb{N}, \mathbb{R}) \to \ell^1_m(\mathbb{R}), \qquad (P_{M,m} x)_i = x_{M + i},
+\]
+\[
+E_{M,m} : \ell^1_m(\mathbb{R}) \to \ell^1(\mathbb{N}, \mathbb{R}), \qquad (E_{M,m} u)_r = \begin{cases} u_{r - M} & \text{if } M \le r < M + m, \\ 0 & \text{otherwise.} \end{cases}
+\]
+
+Both $P_{M,m}$ and $E_{M,m}$ have operator norm at most $1$ (\leandecl{lpBlockProj\lu{}norm\lu{}le}{6866}, \leandecl{lpBlockEmbed\lu{}norm\lu{}le}{6871}), $P_{M,m} \circ E_{M,m} = I_{\ell^1_m(\mathbb{R})}$ (\leandecl{lpBlockProj\lu{}comp\lu{}embed}{6876}), and $P_{M_1, m_1} \circ E_{M_2, m_2} = 0$ whenever the intervals $[M_1, M_1 + m_1)$ and $[M_2, M_2 + m_2)$ are disjoint (\leandecl{lpBlockProj\lu{}comp\lu{}embed\lu{}disjoint}{6885}). Because the closed unit ball of $\ell^1_m(\mathbb{R})$ is compact, every single-block operator $E_{M,m} \circ S \circ P_{M,m}$ is compact (\leandecl{isCompactOperator\lu{}singleBlock}{6894}).
+
+\begin{proof}[Proof of Theorem~\ref{thm:compact}]
+This is established in the theorem \leandecl{exists\lu{}compact\lu{}l1\lu{}kolmogorovWidth\lu{}product\lu{}unbounded}{6943}. Since $\sqrt{n / \log(4n + 1)} \to \infty$ as $n \to \infty$ (concretely, $\log(4n + 1) \le 2\sqrt{4n + 1} \le 2\sqrt{5n}$ yields $n / \log(4n + 1) \ge \sqrt{n} / (2\sqrt{5})$, \leandecl{exists\lu{}large\lu{}block\lu{}dim}{6754}), we recursively construct sequences $(M_k)_{k \ge 0}$ and $(n_k)_{k \ge 0}$ of natural numbers by $M_0 = 0$, $M_{k+1} = M_k + 2 n_k$, and
+\[
+n_k \ge 32{,}000{,}000, \qquad 10 M_k \le n_k, \qquad \frac{1}{16384}\sqrt{\frac{n_k}{\log(4 n_k + 1)}} \ge 4(k + 1) \qquad (k \ge 0).
+\]
+
+For each $k \ge 0$, apply Theorem~\ref{thm:gap-large} to obtain a skew-symmetric matrix $A_k \in M_{2 n_k}(\mathbb{R})$ with $A_k^2 = -I_{2 n_k}$ such that $T_k = T_{A_k, \mathbb{R}}$ satisfies $T_k^2 = -I$, $\|T_k\| \le \sqrt{2 n_k}$, and
+\[
+\delta_{n_k + \lfloor n_k / 10 \rfloor}(T_k) \ge 4(k + 1).
+\]
+
+Define positive weights $(\alpha_k)_{k \ge 0}$ recursively by
+\[
+\alpha_0 = 1, \qquad \alpha_{k+1} = \frac{\alpha_k}{4\sqrt{2 n_{k+1}}} \qquad (k \ge 0),
+\]
+and set $\beta_k = \alpha_k \sqrt{2 n_k}$ and $B_k = \alpha_k (E_{M_k, 2 n_k} \circ T_k \circ P_{M_k, 2 n_k}) : X \to X$. Then $\|B_k\| \le \beta_k$, $\beta_{m+1} = \alpha_m / 4$, and because $\sqrt{2 n_m} \ge 1$ (so $\alpha_m \le \beta_m$) we have by induction
+\[
+\beta_{k + j} \le \alpha_k \Bigl(\frac{1}{4}\Bigr)^j \qquad (k \ge 0,\ j \ge 1).
+\]
+
+In particular, $\sum_{k=0}^\infty \beta_k < \infty$, so the series
+\[
+T = \sum_{k=0}^\infty B_k
+\]
+converges absolutely in the operator norm on $X = \ell^1(\mathbb{N}, \mathbb{R})$. Since each finite partial sum $\sum_{k=0}^{K-1} B_k$ is compact and the space of compact operators is closed in the operator norm, $T$ is a compact operator. Moreover, for every $k \ge 0$, the tail operator $S_k^{\mathrm{tail}} = \sum_{j=0}^\infty B_{k + 1 + j}$ satisfies
+\[
+\|S_k^{\mathrm{tail}}\| \le \sum_{j=0}^\infty \beta_{k + 1 + j} \le \alpha_k \sum_{j=0}^\infty \Bigl(\frac{1}{4}\Bigr)^{j + 1} = \frac{\alpha_k}{3} \le \frac{\alpha_k}{2}.
+\]
+
+Now fix $k \ge 0$ and set $N_k = M_k + n_k$.
+
+\emph{Lower bound on $\delta_{N_k}(T)$.} Because the intervals $[M_r, M_r + 2 n_r)$ are pairwise disjoint, $P_{M_k, 2 n_k} \circ T \circ E_{M_k, 2 n_k} = \alpha_k T_k$. Since $10 M_k \le n_k$ gives $N_k = M_k + n_k \le n_k + \lfloor n_k / 10 \rfloor$, Lemma~\ref{lem:kw-basic} yields
+\[
+\delta_{N_k}(T) \ge \delta_{N_k}(\alpha_k T_k) = \alpha_k\,\delta_{N_k}(T_k) \ge \alpha_k\,\delta_{n_k + \lfloor n_k / 10 \rfloor}(T_k) \ge 4(k + 1)\alpha_k.
+\]
+
+\emph{Upper bound on $\delta_{2 N_k}(T \times T)$.} Decompose $T = S_k^{\mathrm{head}} + B_k + S_k^{\mathrm{tail}}$, where $S_k^{\mathrm{head}} = \sum_{j=0}^{k-1} B_j$ takes values in the $M_k$-dimensional subspace $H_k = \{x \in X : x_r = 0 \text{ for all } r \ge M_k\}$. Consider the subspace $W_k \subseteq X \times X$ given by the image of the linear map
+\[
+H_k \times H_k \times \ell^1_{2 n_k}(\mathbb{R}) \longrightarrow X \times X, \qquad (h_1, h_2, v) \longmapsto \bigl(h_1 + E_{M_k, 2 n_k} v,\ h_2 + E_{M_k, 2 n_k}(T_k v)\bigr).
+\]
+
+Its dimension is at most $M_k + M_k + 2 n_k = 2(M_k + n_k) = 2 N_k$. For any $(x_1, x_2) \in B_{X \times X}$, put $u_1 = P_{M_k, 2 n_k} x_1$ and $u_2 = P_{M_k, 2 n_k} x_2$ (both in $B_{\ell^1_{2 n_k}}$), choose $v = \alpha_k(T_k u_1 + u_2)$, and set
+\[
+w = \bigl(S_k^{\mathrm{head}} x_1 + E_{M_k, 2 n_k} v,\ S_k^{\mathrm{head}} x_2 + E_{M_k, 2 n_k}(T_k v)\bigr) \in W_k,
+\]
+\[
+r = \bigl(-\alpha_k E_{M_k, 2 n_k} u_2 + S_k^{\mathrm{tail}} x_1,\ \alpha_k E_{M_k, 2 n_k} u_1 + S_k^{\mathrm{tail}} x_2\bigr).
+\]
+
+Using $T_k^2 u_1 = -u_1$, we have $r + w = (T x_1, T x_2)$, while each coordinate of $r$ has norm at most $\alpha_k + \|S_k^{\mathrm{tail}}\| \le \alpha_k + \alpha_k / 2 = \frac{3}{2}\alpha_k \le 2\alpha_k$. Hence $2\alpha_k \in \mathcal{K}_{2 N_k}(T \times T)$, so $\delta_{2 N_k}(T \times T) \le 2\alpha_k$ (in fact $\le \frac{3}{2}\alpha_k$).
+
+Finally, given any $c > 0$, choose $k \in \mathbb{N}$ with $k > (2c)^{-1}$. Then $2 < 4 c (k + 1)$, and since $\alpha_k > 0$,
+\[
+\delta_{2 N_k}(T \times T) \le 2\alpha_k < c \cdot 4(k + 1)\alpha_k \le c\,\delta_{N_k}(T).
+\]
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Formalized as \leandecl{Mathoverflow233102.\allowbreak{}mathoverflow\lu{}233102}{7277}. If a universal constant $c > 0$ existed, instantiating it at $\mathbb{K} = \mathbb{R}$, $X = Y = \ell^1(\mathbb{N}, \mathbb{R})$, and the compact operator $T$ of Theorem~\ref{thm:compact} would give $c\,\delta_n(T) \le \delta_{2n}(T \times T)$ for all $n \in \mathbb{N}$, contradicting Theorem~\ref{thm:compact}.
+\end{proof}
+
+\section{Concluding Remarks and Open Problems}\label{sec:remarks}
+
+\begin{remark}[Near-optimality of the divergence rate]\label{rem:optimality}
+For any operator $T$ as in Theorem~\ref{thm:fin-gap}, $\delta_n(T) \le \delta_0(T) = \|T\| \le \sqrt{2n}$, whereas $\delta_{2n}(T \times T) \le 1$ (and for $n \ge 1$ also $\delta_{2n}(T \times T) \ge 1/\sqrt{2}$ whenever $T = T_{A,\mathbb{R}}$ with $A \in M_{2n}(\mathbb{R})$ orthogonal, by applying the argument of Lemma~\ref{lem:orth-half} to $A \oplus A \in M_{4n}(\mathbb{R})$). Thus for orthogonal complex structures on $\ell^1_{2n}(\mathbb{R})$,
+\[
+c_0 \sqrt{\frac{n}{\log(n + 1)}} \le \sup_{T} \frac{\delta_n(T)}{\delta_{2n}(T \times T)} \le 2\sqrt{n},
+\]
+determining the growth rate up to $\sqrt{\log(n + 1)}$. More generally, for an arbitrary nonzero operator $T : X \to Y$ on a $2n$-dimensional Banach space---or indeed between arbitrary Banach spaces when testing $\delta_{2n}(T \times T) / \delta_n(T)$---it is natural to ask for the exact optimal asymptotic behavior of
+\[
+\Gamma(n) = \sup_{X, Y, T} \frac{\delta_n(T)}{\delta_{2n}(T \times T)},
+\]
+where the supremum runs over all real Banach spaces $X, Y$ and bounded operators $T : X \to Y$ with $\delta_{2n}(T \times T) > 0$. Theorem~\ref{thm:fin-gap} shows that $\Gamma(n) \ge c_0 \sqrt{n / \log(n + 1)}$ for all $n \ge 1$, and whether the $\sqrt{\log(n + 1)}$ factor can be removed or whether $\Gamma(n)$ can exceed $O(\sqrt{n})$ remains open.
+\end{remark}
+
+\begin{remark}[Oversampling threshold]\label{rem:oversampling}
+In Proposition~\ref{prop:wwf-exp} we chose $p = n + \lfloor n/10 \rfloor$, which suffices comfortably for the block-diagonal sum in Theorem~\ref{thm:compact}. Because $\mathbb{E}[\mathrm{tr}\,A(V)] = 2n$ and $\mathbb{E}[\mathrm{tr}(A(V)^2)] \le (3 + o(1)) n$ uniformly in $J_0$, the exact same proof shows that $\delta_{\lfloor (1 + \eta) n \rfloor}(T_{A,\mathbb{R}}) \ge c(\eta)\sqrt{n / \log(n + 1)}$ together with $\delta_{2n}(T_{A,\mathbb{R}} \times T_{A,\mathbb{R}}) \le 1$ for every fixed $\eta \in (0, 1/3)$ (since $2 - \sqrt{3(1 + \eta)} > 0 \iff \eta < 1/3$). Thus even comparing $\delta_{2n}(T \times T)$ against the strictly smaller width $\delta_{\lfloor (1 + \eta) n \rfloor}(T)$ fails to admit a universal positive lower constant for $\eta < 1/3$. On the other hand, using the eigenvalue thresholding bound $f^2 \ge (\mathrm{tr}\,A - p)^2 / (2n - p)$ in place of Cauchy--Schwarz shows only variance control around $\mathrm{tr}\,A = 2n$, and when $p$ approaches $2n$ one of course has $\delta_{2n}(T_{A,\mathbb{R}}) = 0$.
+\end{remark}
+
+\begin{remark}[Real versus complex Banach spaces]\label{rem:complex-open}
+All counterexamples in Theorems~\ref{thm:main}, \ref{thm:fin-gap}, and~\ref{thm:compact} are operators on \emph{real} Banach spaces ($\mathbb{K} = \mathbb{R}$), specifically $\ell^1_{2n}(\mathbb{R})$ and $\ell^1(\mathbb{N}, \mathbb{R})$. Wengenroth's formulation \cite{Wengenroth16} places no restriction on the scalar field (and in the real Fr\'echet-space literature \cite{DFW16} both $\mathbb{R}$ and $\mathbb{C}$ are treated on an equal footing), so Theorem~\ref{thm:main} refutes the existence of a universal constant over $\mathbb{R}$ and hence over $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$. Crucially, our mechanism exploits the absence of $\sqrt{-1}$ in $\mathbb{R}$: as Theorem~\ref{thm:complexif} demonstrates, once $T_{A,\mathbb{R}}$ is complexified to $T_{A,\mathbb{C}}$ on $\ell^1_{2n}(\mathbb{C})$, the polynomial $z^2 + 1$ splits as $(z - i)(z + i)$ and $\delta_n(T_{A,\mathbb{C}})$ collapses to at most $1$, echoing the classical real-versus-complex phenomena of Szarek \cite{Szarek86a,Szarek86b} and Wenzel \cite{Wenzel95} (and compare Pietsch \cite{Pietsch87} on the behavior of $s$-numbers under complexification). Whether there exists a universal constant $c_{\mathbb{C}} > 0$ such that
+\[
+\delta_{2n}(T \times T) \ge c_{\mathbb{C}}\,\delta_n(T)
+\]
+for all \emph{complex} Banach spaces $X, Y$, all bounded $\mathbb{C}$-linear operators $T : X \to Y$, and all $n \ge 0$ remains an intriguing open problem. (In particular, over the algebraically closed field $\mathbb{C}$, any polynomial identity $P(T) = 0$ factors into linear factors, so no direct analogue of the $T^2 = -I$ graph collapse can avoid producing a large genuine eigenspace of $T$ itself.)
+\end{remark}
+
+\begin{remark}[Duality and choice of product norm]\label{rem:duality}
+Changing the product norm on $X \times X$ and $Y \times Y$ from the $\ell^\infty$ maximum norm to any $\ell^r$ product norm ($1 \le r \le \infty$) changes $\delta_{2n}(T \times T)$ by at most a factor of $2$, so Theorems~\ref{thm:main}, \ref{thm:fin-gap}, and~\ref{thm:compact} hold verbatim (with $c_0$ divided by $2$) for every $\ell^r$ product norm, including the isometric $\ell^1$-sum $\ell^1_{2n}(\mathbb{R}) \oplus_1 \ell^1_{2n}(\mathbb{R}) \cong \ell^1_{4n}(\mathbb{R})$ and $\ell^1(\mathbb{N}, \mathbb{R}) \oplus_1 \ell^1(\mathbb{N}, \mathbb{R}) \cong \ell^1(\mathbb{N}, \mathbb{R})$. Furthermore, by the standard duality between Kolmogorov numbers and Gelfand numbers $c_n$---namely $\delta_n(T) = c_n(T^*)$ for compact (and finite-rank) operators \cite{Pietsch74,Pietsch87}---dualizing Theorems 1.2 and 1.4 yields operators $T^* = T_{A^{\mathsf{T}}, \mathbb{R}} = -T_{A, \mathbb{R}}$ on $\ell^\infty_{2n}(\mathbb{R})$ and a compact operator on $\ell^\infty(\mathbb{N}, \mathbb{R})$ (in fact restricting to $c_0(\mathbb{N}, \mathbb{R})$) whose Gelfand numbers violate $c_{2n}(T^* \times T^*) \ge c\,c_n(T^*)$ by the same factor $\sqrt{n / \log(n + 1)}$.
+\end{remark}
+\section{Formal Verification in Lean 4}\label{sec:lean}
+
+All definitions, intermediate estimates, and main theorems of this paper are
+formalized in Lean~4 (\texttt{v4.35.0-rc2}) against the Mathlib
+library~\cite{Mathlib20} in the single self-contained module
+\texttt{Mathoverflow233102.lean} (7,322~lines, 165~declarations across 13
+Mathlib imports: 7~public imports needed to state the exported declarations
+and 6~private implementation imports for parametric differentiation, the real
+spectral theorem, inverse trigonometric derivatives, the fundamental theorem
+of calculus, Fubini's theorem, and Haar measure on compact topological
+groups). The module compiles with zero warnings under
+\texttt{-DwarningAsError=true} and the Mathlib standard linter set, with no
+\texttt{sorry}, no \texttt{decide} or \texttt{native\_decide}, no elevated
+heartbeat limits, and no custom axioms.
+
+In namespace \texttt{Mathoverflow233102}, \leandecl{kolmogorovWidth}{58}
+defines $\delta_n(T)$ over any \texttt{RCLike} scalar field $\mathbb{K}$ using
+the cardinal dimension \texttt{Module.rank} (so infinite-dimensional subspaces
+are excluded rather than defaulting to finite rank~$0$), Mathlib's native
+product norm on $X \times X$ implements $\max(\|x_1\|, \|x_2\|)$,
+\texttt{ContinuousLinearMap.\allowbreak{}prodMap} implements $T \times T$,
+\texttt{WithLp 1 (Fin (2 * n) -> K)} implements $\ell^1_{2n}(\mathbb{K})$ with
+matrix action \leandecl{l1MatrixOp}{65}, and
+\texttt{lp (fun \_ : Nat => Real) 1} implements $\ell^1(\mathbb{N}, \mathbb{R})$.
+Every exported theorem is verified both by \texttt{\#guard\_msgs in \#print
+axioms} (at \texttt{\#L7295}, \texttt{\#L7304}, \texttt{\#L7313}, and
+\texttt{\#L7320}) and by independent kernel replay via \texttt{comparator}
+against \texttt{Challenge.lean} to depend solely on \texttt{propext},
+\texttt{Classical.choice}, and \texttt{Quot.sound}. Tables~\ref{tab:public}
+and~\ref{tab:arch} list the public declarations and module organization.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Public definitions and theorems in namespace \texttt{Mathoverflow233102}.}
+  \label{tab:public}
+  {\footnotesize
+  \begin{tabular}{@{}p{0.52\textwidth}lp{0.24\textwidth}r@{}}
+    \toprule
+    Declaration & Ref. & Role & Line \\
+    \midrule
+    \texttt{kolmogorovWidth} & Sec.~\ref{subsec:results} &
+      Kolmogorov width $\delta_n(T)$ & \texttt{\#L58} \\
+    \texttt{l1MatrixOp} & Sec.~\ref{subsec:results} &
+      Operator $T_{A,\mathbb{K}}$ on $\ell^1_m(\mathbb{K})$ & \texttt{\#L65} \\
+    \texttt{exists\lu{}l1\lu{}kolmogorovWidth\lu{}product\lu{}gap} & Thm.~\ref{thm:fin-gap} &
+      Gap on $\ell^1_{2n}(\mathbb{R})$ & \texttt{\#L6909} \\
+    \texttt{exists\lu{}l1\lu{}complexification\lu{}kolmogorovWidth\lu{}gap} & Thm.~\ref{thm:complexif} &
+      Complexification gap & \texttt{\#L6928} \\
+    \texttt{exists\lu{}compact\lu{}l1\lu{}kolmogorovWidth\lu{}product\lu{}unbounded} & Thm.~\ref{thm:compact} &
+      Compact $\ell^1(\mathbb{N},\mathbb{R})$ witness & \texttt{\#L6943} \\
+    \texttt{mathoverflow\lu{}233102} & Thm.~\ref{thm:main} &
+      Main disproof & \texttt{\#L7277} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Section-by-section structure of \texttt{Mathoverflow233102.lean}.}
+  \label{tab:arch}
+  {\footnotesize
+  \begin{tabular}{@{}llrr@{}}
+    \toprule
+    Module theme & Paper reference & Lines & Decls \\
+    \midrule
+    Header and imports & Overview & \texttt{1--53} & 0 \\
+    Definitions and basic $\delta_n(T)$ properties &
+      Sec.~\ref{subsec:kw-elem} (Lem.~\ref{lem:kw-basic}) &
+      \texttt{54--167} & 10 \\
+    Square and complexification collapse &
+      Sec.~\ref{subsec:matrix-collapse} (Lem.~\ref{lem:l1-norm},
+      Props.~\ref{prop:prod-le-one}--\ref{prop:complex-le-one}) &
+      \texttt{168--389} & 6 \\
+    Frobenius norm, weight $W$, Ky Fan bound &
+      Sec.~\ref{subsec:kyfan} (Lems.~\ref{lem:inv-sqrt}--\ref{lem:ky-fan}) &
+      \texttt{390--1067} & 49 \\
+    Compact $\mathrm{SO}(m)$ and Haar measure &
+      Sec.~\ref{subsec:haar-moments} &
+      \texttt{1068--1221} & 27 \\
+    First and second moments on $\mathrm{SO}(2n)$ &
+      Sec.~\ref{subsec:haar-moments} (Lems.~\ref{lem:so-moments}--\ref{lem:skew-var}) &
+      \texttt{1222--1783} & 18 \\
+    Functional $f_{q,J_0,W}$ and lower bound &
+      Sec.~\ref{subsec:wwf} (Lem.~\ref{lem:wwf-props}, Prop.~\ref{prop:wwf-exp}) &
+      \texttt{1784--2314} & 7 \\
+    Gradient, Givens and Cayley curves &
+      Sec.~\ref{subsec:grad} &
+      \texttt{2315--2981} & 18 \\
+    Markov kernel and $\mathrm{SO}(m)$ concentration &
+      Secs.~\ref{subsec:markov}--\ref{subsec:smooth} (Thm.~\ref{thm:haar-conc}) &
+      \texttt{2982--6123} & 14 \\
+    Maurey net and finite-dimensional gaps &
+      Sec.~\ref{sec:maurey} (Lems.~\ref{lem:maurey}, \ref{lem:orth-half},
+      Thm.~\ref{thm:gap-large}) &
+      \texttt{6124--6751} & 4 \\
+    Compact $\ell^1(\mathbb{N},\mathbb{R})$ operator and theorems &
+      Sec.~\ref{sec:compact} (Thms.~\ref{thm:main}--\ref{thm:compact}) &
+      \texttt{6752--7322} & 12 \\
+    \midrule
+    Total & & \texttt{1--7322} & 165 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{thebibliography}{99}
+
+\bibitem{Carl85}
+B.~Carl, \emph{Inequalities of {B}ernstein--{J}ackson-type and the degree of
+  compactness of operators in {B}anach spaces}, Ann. Inst. Fourier (Grenoble)
+  \textbf{35} (1985), no.~3, 79--118, doi:10.5802/aif.1020.
+
+\bibitem{CarlStephani90}
+B.~Carl and I.~Stephani, \emph{Entropy, Compactness and the Approximation of
+  Operators}, Cambridge Tracts in Mathematics, vol.~98, Cambridge University
+  Press, Cambridge, 1990, doi:10.1017/CBO9780511897467.
+
+\bibitem{Chatterjee07a}
+S.~Chatterjee, \emph{Stein's method for concentration inequalities}, Probab.
+  Theory Related Fields \textbf{138} (2007), no.~1--2, 305--321,
+  doi:10.1007/s00440-006-0029-y.
+
+\bibitem{Chatterjee07b}
+S.~Chatterjee, \emph{Concentration of {H}aar measures, with an application to
+  random matrices}, J. Funct. Anal. \textbf{245} (2007), no.~2, 379--389,
+  doi:10.1016/j.jfa.2007.01.003.
+
+\bibitem{DFW16}
+L.~Demeulenaere, L.~Frerick, and J.~Wengenroth, \emph{Diametral dimensions of
+  {F}r\'echet spaces}, Studia Math. \textbf{234} (2016), no.~3, 271--280,
+  doi:10.4064/sm8597-6-2016.
+
+\bibitem{Fan49}
+K.~Fan, \emph{On a theorem of {W}eyl concerning eigenvalues of linear
+  transformations.~{I}}, Proc. Nat. Acad. Sci. U.S.A. \textbf{35} (1949),
+  no.~11, 652--655, doi:10.1073/pnas.35.11.652.
+
+\bibitem{Gluskin81}
+E.~D. Gluskin, \emph{The diameter of the {M}inkowski compactum is roughly
+  equal to $n$}, Funct. Anal. Appl. \textbf{15} (1981), no.~1, 57--58,
+  doi:10.1007/BF01082381.
+
+\bibitem{Gluskin84}
+E.~D. Gluskin, \emph{Norms of random matrices and widths of
+  finite-dimensional sets}, Mat. Sb. (N.S.) \textbf{120(162)} (1983), no.~2,
+  180--189; English transl., Math. USSR-Sb. \textbf{48} (1984), no.~1,
+  173--182, doi:10.1070/\allowbreak{}SM1984v048n01\allowbreak{}ABEH002667.
+
+\bibitem{GromovMilman83}
+M.~Gromov and V.~D. Milman, \emph{A topological application of the
+  isoperimetric inequality}, Amer. J. Math. \textbf{105} (1983), no.~4,
+  843--854, doi:10.2307/2374298.
+
+\bibitem{Kolmogoroff36}
+A.~Kolmogoroff, \emph{\"Uber die beste {A}nn\"aherung von {F}unktionen einer
+  gegebenen {F}unktionenklasse}, Ann. of Math. (2) \textbf{37} (1936), no.~1,
+  107--110, doi:10.2307/1968691.
+
+\bibitem{Mathlib20}
+The mathlib Community, \emph{The {L}ean mathematical library}, in
+  \emph{Proceedings of the 9th ACM SIGPLAN International Conference on
+  Certified Programs and Proofs (CPP 2020)}, ACM, New York, 2020,
+  pp.~367--381, doi:10.1145/3372885.3373824.
+
+\bibitem{Meckes19}
+E.~S. Meckes, \emph{The Random Matrix Theory of the Classical Compact Groups},
+  Cambridge Tracts in Mathematics, vol.~218, Cambridge University Press,
+  Cambridge, 2019, doi:10.1017/9781108303453.
+
+\bibitem{Pietsch74}
+A.~Pietsch, \emph{$s$-{N}umbers of operators in {B}anach spaces}, Studia Math.
+  \textbf{51} (1974), no.~3, 201--223, doi:10.4064/sm-51-3-201-223.
+
+\bibitem{Pietsch87}
+A.~Pietsch, \emph{Eigenvalues and $s$-Numbers}, Cambridge Studies in Advanced
+  Mathematics, vol.~13, Cambridge University Press, Cambridge, 1987.
+
+\bibitem{Pinkus85}
+A.~Pinkus, \emph{$n$-Widths in Approximation Theory}, Ergebnisse der
+  Mathematik und ihrer Grenzgebiete (3), vol.~7, Springer-Verlag, Berlin,
+  1985, doi:10.1007/978-3-642-69894-1.
+
+\bibitem{Pisier89}
+G.~Pisier, \emph{The Volume of Convex Bodies and Banach Space Geometry},
+  Cambridge Tracts in Mathematics, vol.~94, Cambridge University Press,
+  Cambridge, 1989, doi:10.1017/CBO9780511662454.
+
+\bibitem{Szarek86a}
+S.~J. Szarek, \emph{On the existence and uniqueness of complex structure and
+  spaces with ``few'' operators}, Trans. Amer. Math. Soc. \textbf{293} (1986),
+  no.~1, 339--353, doi:10.2307/2000285.
+
+\bibitem{Szarek86b}
+S.~J. Szarek, \emph{A superreflexive {B}anach space which does not admit
+  complex structure}, Proc. Amer. Math. Soc. \textbf{97} (1986), no.~3,
+  437--444, doi:10.1090/S0002-9939-1986-0840625-5.
+
+\bibitem{Wengenroth16}
+J.~Wengenroth, \emph{Kolmogorov width for cartesian products}, MathOverflow
+  question~233102, asked March~8, 2016 (edited March~11, 2016),
+  \url{https://mathoverflow.net/questions/233102}.
+
+\bibitem{Wenzel95}
+J.~Wenzel, \emph{Real and complex operator ideals}, Quaest. Math. \textbf{18}
+  (1995), no.~1--3, 271--285, doi:10.1080/\allowbreak{}16073606.1995.\allowbreak{}9631800.
+
+\end{thebibliography}
+
+\end{document}

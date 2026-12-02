@@ -1,0 +1,16 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow233102.exists_l1_kolmogorovWidth_product_gap",
+    "Mathoverflow233102.exists_l1_complexification_kolmogorovWidth_gap",
+    "Mathoverflow233102.exists_compact_l1_kolmogorovWidth_product_unbounded",
+    "Mathoverflow233102.mathoverflow_233102"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
